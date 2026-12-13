@@ -4,9 +4,9 @@
  * 【神奈川県标准专版 · 協会けんぽ神奈川支部 & 水源環境保全税 对应】
  * ==============================================================================
  * 
- * 依据日本与神奈川県最新税法及社保标准（令和6年度/2024~2026年适用）：
- * 1. 給与所得控除 (令和2年改正后标准)
- * 2. 協会けんぽ 神奈川支部：健康保険料率 10.02% (折半 5.01%), 介護保険 1.60% (折半 0.80%)
+ * 依据日本与神奈川県最新税法及社保标准（令和8年度/2026年最新适用）：
+ * 1. 給与所得控除 & 基礎控除 (令和8年分 国税厅最新改正：最低保障74万、基础控除最高104万/99万等)
+ * 2. 協会けんぽ 神奈川支部 令和8年度：健康保険 9.92% (个人 4.96%) + 子ども・子育て支援金 0.23% (个人 0.115%) + 介護保険 1.62% (个人 0.81%) + 雇用保険 0.50%
  * 3. 商業保険料控除 (新制生命保険料控除：一般・介護医療・個人年金 各自階梯 + 地震保険料控除)
  * 4. 神奈川県特有の超過課税「水源環境保全税」：
  *    - 住民税所得割：通常10.0% -> 神奈川県 10.025% (+0.025%)
@@ -35,42 +35,46 @@
     },
 
     // --------------------------------------------------------------------------
-    // 2. 社会保険料 估算 (全国健康保険協会 協会けんぽ 神奈川支部 令和6年度标准)
+    // 2. 社会保険料 估算 (全国健康保険協会 協会けんぽ 神奈川支部 令和8年度/2026年最新标准)
     // --------------------------------------------------------------------------
     estimateSocialInsurance(grossIncome, isOver40) {
       if (grossIncome <= 0) {
-        return { total: 0, health: 0, pension: 0, employment: 0, nursing: 0 };
+        return { total: 0, health: 0, childSupport: 0, pension: 0, employment: 0, nursing: 0 };
       }
 
-      // 神奈川支部 健康保険料率: 10.02% -> 员工个人承担 5.01%
+      // 神奈川支部 令和8年度(2026年3月〜) 健康保険料率: 9.92% -> 员工个人承担 4.96%
       // 标准报酬月额上限 139万 (年额约 1668万)
       const healthIncomeBase = Math.min(grossIncome, 16680000);
-      const health = Math.round(healthIncomeBase * 0.0501);
+      const health = Math.round(healthIncomeBase * 0.0496);
+
+      // 子ども・子育て支援金率 (令和8年4月〜全国一律新设): 0.23% -> 员工个人承担 0.115%
+      const childSupport = Math.round(healthIncomeBase * 0.00115);
 
       // 厚生年金：全国统一 18.30% -> 员工个人承担 9.15%
       // 标准报酬月额上限 65万 (年薪+奖金上限约 980万)
       const pensionIncomeBase = Math.min(grossIncome, 9800000);
       const pension = Math.round(pensionIncomeBase * 0.0915);
 
-      // 雇佣保险：一般事业员工个人承担 0.60%
-      const employment = Math.round(grossIncome * 0.0060);
+      // 雇佣保险 (令和8年度 2026年4月〜)：一般事业员工个人承担 0.50%
+      const employment = Math.round(grossIncome * 0.0050);
 
-      // 介护保险 (40岁~64岁)：全国统一 1.60% -> 员工个人承担 0.80%
-      const nursing = isOver40 ? Math.round(healthIncomeBase * 0.0080) : 0;
+      // 介护保险 (令和8年3月〜 40岁~64岁)：全国统一 1.62% -> 员工个人承担 0.81%
+      const nursing = isOver40 ? Math.round(healthIncomeBase * 0.0081) : 0;
 
-      const total = health + pension + employment + nursing;
+      const total = health + childSupport + pension + employment + nursing;
 
       return {
         total,
         health,
+        childSupport,
         pension,
         employment,
         nursing,
         rates: {
-          healthRateStr: '5.01% (神奈川支部)',
+          healthRateStr: '4.96% + 子育て支援金0.115% (神奈川支部)',
           pensionRateStr: '9.15%',
-          employmentRateStr: '0.60%',
-          nursingRateStr: isOver40 ? '0.80%' : '0%'
+          employmentRateStr: '0.50%',
+          nursingRateStr: isOver40 ? '0.81%' : '0%'
         }
       };
     },
@@ -854,7 +858,7 @@
           prefecture: input.regionPrefecture,
           residentTaxRate: '10.025%',
           perCapitaLevy: residentPerCapitaLevy,
-          healthRate: '5.01%'
+          healthRate: '4.96% (+支援金0.115%)'
         },
         grossIncome,
         employmentDeduction,

@@ -559,8 +559,8 @@
         tagZh: '社保控除',
         tagJa: '社保控除',
         value: formatYen(result.socialInsurance.total),
-        descZh: '健保 5.01% (神奈川支部) + 厚生年金 9.15% + 雇佣 0.6%',
-        descJa: '健康保険(5.01%)+厚生年金(9.15%)+雇用保険(0.60%)等'
+        descZh: '健保 4.96% + 子育て支援金 0.115% (神奈川令和8年) + 厚生年金 9.15% + 雇佣 0.50%',
+        descJa: '健康保険(4.96%)+子育て支援金(0.115%)+厚生年金(9.15%)+雇用保険(0.50%)等'
       },
       {
         titleZh: '生命保険料の控除額',
@@ -827,10 +827,11 @@
       [isJa ? '額面給与' : '基本收入', isJa ? '給与所得控除額' : '给与所得控除额', result.employmentDeduction],
       [isJa ? '額面給与' : '基本收入', isJa ? '給与所得金額' : '给与所得金额', result.employmentIncome],
       [isJa ? '社会保険料' : '社会保险', isJa ? '社会保険料年額合計' : '社会保险料年额合计', result.socialInsurance.total],
-      [isJa ? '社会保険料' : '社会保险', isJa ? '健康保険料概算 (5.01%)' : '健康保险料估算 (5.01%)', result.socialInsurance.health],
+      [isJa ? '社会保険料' : '社会保险', isJa ? '健康保険料概算 (4.96%)' : '健康保险料估算 (4.96%)', result.socialInsurance.health],
+      [isJa ? '社会保険料' : '社会保险', isJa ? '子ども・子育て支援金概算 (0.115%)' : '育儿支援金估算 (0.115%)', result.socialInsurance.childSupport || 0],
       [isJa ? '社会保険料' : '社会保险', isJa ? '厚生年金概算 (9.15%)' : '厚生年金估算 (9.15%)', result.socialInsurance.pension],
-      [isJa ? '社会保険料' : '社会保险', isJa ? '雇用保険概算 (0.60%)' : '雇佣保险估算 (0.60%)', result.socialInsurance.employment],
-      [isJa ? '社会保険料' : '社会保险', isJa ? '介護保険概算 (0.80%)' : '介护保险估算 (0.80%)', result.socialInsurance.nursing],
+      [isJa ? '社会保険料' : '社会保险', isJa ? '雇用保険概算 (0.50%)' : '雇佣保险估算 (0.50%)', result.socialInsurance.employment],
+      [isJa ? '社会保険料' : '社会保险', isJa ? '介護保険概算 (0.81%)' : '介护保险估算 (0.81%)', result.socialInsurance.nursing],
       [isJa ? '商業保険料' : '商业保险', isJa ? '一般生命保険料支払年額' : '一般生命保险料实缴年额', result.lifeDed.general.premium],
       [isJa ? '商業保険料' : '商业保险', isJa ? '介護医療保険料支払年額' : '医疗介护保险料实缴年额', result.lifeDed.medical.premium],
       [isJa ? '商業保険料' : '商业保险', isJa ? '個人年金保険料支払年額' : '个人年金保险料实缴年额', result.lifeDed.annuity.premium],
