@@ -773,6 +773,61 @@
       const realTaxSavedByFurusato = Math.max(0, baseTaxWithoutFurusato - actualTaxWithFurusato);
       const realSelfBurden = Math.max(0, actualDonation - realTaxSavedByFurusato);
       const realNetProfit = estimatedGiftValue - realSelfBurden;
+      // 精确计算確定申告下「零挤压上限 (zeroLossLimit)」与「综合净收益最大化 (optimalDonation)」
+      const evalShinkokuDonation = (donationYen) => {
+        if (donationYen <= 0) {
+          return { donation: 0, realTaxSaved: 0, realSelfBurden: 0, giftVal: 0, netProfit: 0, mortgageLoss: 0 };
+        }
+        const ded = Math.max(0, donationYen - 2000);
+        const newTaxable = Math.max(0, Math.floor((incomeTaxableIncome - ded) / 1000) * 1000);
+        const newRawIT = this.calcRawIncomeTax(newTaxable);
+        const sim = this.simulateMortgageDeduction({
+          mortgageBalanceYen,
+          borrowingLimitYen,
+          deductionRate,
+          totalIncomeYen: employmentIncome,
+          incomeTaxBeforeDeduction: newRawIT,
+          incomeTaxableIncome: newTaxable,
+          residentTaxIncomeLevyBeforeDeduction: adjustedResidentIncomeLevy,
+          moveInYear
+        });
+        const baseIT = Math.max(0, newRawIT - sim.incomeTaxDeducted);
+        const netIT = baseIT + Math.floor(baseIT * 0.021);
+        const sRate = this.getIncomeTaxRateAndDeduction(newTaxable).rate;
+        const fBase = Math.max(0, Math.min(donationYen, Math.floor(employmentIncome * 0.30)) - 2000);
+        const basicP = Math.floor(fBase * 0.10);
+        const specRate = Math.max(0, 0.90 - sRate * 1.021);
+        const specP = Math.min(Math.floor(fBase * specRate), furusatoSpecialCap);
+        const netRT = Math.max(0, adjustedResidentIncomeLevy - sim.residentTaxDeducted - (basicP + specP)) + residentPerCapitaLevy;
+
+        const saved = Math.max(0, baseTaxWithoutFurusato - (netIT + netRT));
+        const burden = Math.max(0, donationYen - saved);
+        const giftVal = Math.floor(donationYen * 0.30);
+        return {
+          donation: donationYen,
+          realTaxSaved: saved,
+          realSelfBurden: burden,
+          giftVal,
+          netProfit: giftVal - burden,
+          mortgageLoss: Math.max(0, baseMortgageSim.totalDeducted - sim.totalDeducted)
+        };
+      };
+
+      const zeroLossLimitShinkoku = safeFurusatoLimitShinkoku > 2000 ? safeFurusatoLimitShinkoku : 0;
+      let bestShinkoku = evalShinkokuDonation(0);
+      const candidates = [0, zeroLossLimitShinkoku, baseFurusatoLimit];
+      const step = baseFurusatoLimit > 100000 ? 2000 : 1000;
+      for (let d = 3000; d < baseFurusatoLimit; d += step) {
+        candidates.push(d);
+      }
+      candidates.forEach((d) => {
+        if (d < 0 || d > baseFurusatoLimit) return;
+        const ev = evalShinkokuDonation(d);
+        if (ev.netProfit > bestShinkoku.netProfit) {
+          bestShinkoku = ev;
+        }
+      });
+
       const furusatoRealImpact = {
         isOneStop,
         donation: actualDonation,
@@ -780,7 +835,9 @@
         realSelfBurden,
         estimatedGiftValue,
         realNetProfit,
-        mortgageLoss: isOneStop ? 0 : mortgageLossFromShinkoku
+        mortgageLoss: isOneStop ? 0 : mortgageLossFromShinkoku,
+        zeroLossLimitShinkoku,
+        optimalShinkoku: bestShinkoku
       };
 
       return {

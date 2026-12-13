@@ -255,44 +255,78 @@
       }
     }
 
-    // KPI 2: 故乡税上限 (区分 One-Stop vs 確定申告 真实自负与房贷挤压)
+    // KPI 2: 故乡税上限 (智能展示 One-Stop 法定上限 vs 確定申告「不挤房贷上限 / 最划算购买额」)
+    const elFurusatoTitle = document.querySelector('#kpi-furusato-val')?.parentElement?.querySelector('.kpi-title');
     const elFurusatoVal = document.getElementById('kpi-furusato-val');
     const elFurusatoSub = document.getElementById('kpi-furusato-sub');
     const elFurusatoBadge = document.getElementById('kpi-furusato-badge');
     const fi = result.furusatoRealImpact;
-    if (elFurusatoVal) elFurusatoVal.textContent = formatYen(result.baseFurusatoLimit);
-    if (fi && !fi.isOneStop && fi.mortgageLoss > 0) {
-      if (elFurusatoBadge) {
-        elFurusatoBadge.className = 'kpi-badge badge-amber';
-        elFurusatoBadge.textContent = t('kpi_furusato_badge_loss')
-          .replace('{burden}', formatYen(fi.realSelfBurden))
-          .replace('{loss}', formatYen(fi.mortgageLoss));
-      }
-      if (elFurusatoSub) {
-        const netStr = (fi.realNetProfit >= 0 ? '+' : '-') + formatYen(Math.abs(fi.realNetProfit));
-        elFurusatoSub.innerHTML = t('kpi_furusato_sub_loss_tpl')
-          .replace('{loss}', formatYen(fi.mortgageLoss))
-          .replace('{burden}', formatYen(fi.realSelfBurden))
-          .replace('{gift}', formatYen(fi.estimatedGiftValue))
-          .replace('{net}', netStr);
-      }
-    } else if (fi && fi.realSelfBurden > 2500) {
-      if (elFurusatoBadge) {
-        elFurusatoBadge.className = 'kpi-badge badge-red';
-        elFurusatoBadge.textContent = t('kpi_furusato_badge_over').replace('{burden}', formatYen(fi.realSelfBurden));
-      }
-      if (elFurusatoSub) {
-        elFurusatoSub.innerHTML = t('kpi_furusato_sub_over_tpl')
-          .replace('{burden}', formatYen(fi.realSelfBurden))
-          .replace('{gift}', formatYen(fi.estimatedGiftValue));
+    const hasShinkokuSqueeze = fi && !fi.isOneStop && (fi.zeroLossLimitShinkoku < result.baseFurusatoLimit);
+
+    if (hasShinkokuSqueeze) {
+      if (elFurusatoTitle) elFurusatoTitle.textContent = t('kpi_furusato_title_shinkoku');
+      const opt = fi.optimalShinkoku;
+      if (fi.zeroLossLimitShinkoku > 0) {
+        // 存在「完全不挤房贷」的安全区间：主数字直接给最稳的零挤压上限
+        if (elFurusatoVal) elFurusatoVal.textContent = formatYen(fi.zeroLossLimitShinkoku);
+        if (elFurusatoBadge) {
+          elFurusatoBadge.className = 'kpi-badge badge-green';
+          elFurusatoBadge.textContent = t('kpi_furusato_badge_zero_loss');
+        }
+        if (elFurusatoSub) {
+          const optNetStr = (opt.netProfit >= 0 ? '+' : '-') + formatYen(Math.abs(opt.netProfit));
+          elFurusatoSub.innerHTML = t('kpi_furusato_sub_zero_loss_tpl')
+            .replace('{safe}', formatYen(fi.zeroLossLimitShinkoku))
+            .replace('{base}', formatYen(result.baseFurusatoLimit))
+            .replace('{loss}', formatYen(result.shinkoku.mortgageLossFromShinkoku))
+            .replace('{optNet}', optNetStr);
+        }
+      } else if (opt.donation <= 0) {
+        // 买即倒亏：主数字直接提示 ¥0
+        if (elFurusatoVal) elFurusatoVal.textContent = '¥0';
+        if (elFurusatoBadge) {
+          elFurusatoBadge.className = 'kpi-badge badge-red';
+          elFurusatoBadge.textContent = t('kpi_furusato_badge_no_buy');
+        }
+        if (elFurusatoSub) {
+          elFurusatoSub.innerHTML = t('kpi_furusato_sub_no_buy_tpl').replace('{base}', formatYen(result.baseFurusatoLimit));
+        }
+      } else {
+        // 零挤压上限为 ¥0，但买满综合算上30%返礼品依然净赚：明示「不挤房贷=¥0」与「净赚最多=optimal」
+        if (elFurusatoVal) elFurusatoVal.textContent = formatYen(opt.donation);
+        if (elFurusatoBadge) {
+          elFurusatoBadge.className = 'kpi-badge badge-amber';
+          elFurusatoBadge.textContent = t('kpi_furusato_badge_loss').replace('{burden}', formatYen(opt.realSelfBurden));
+        }
+        if (elFurusatoSub) {
+          const netStr = (opt.netProfit >= 0 ? '+' : '-') + formatYen(Math.abs(opt.netProfit));
+          elFurusatoSub.innerHTML = t('kpi_furusato_sub_loss_tpl')
+            .replace('{opt}', formatYen(opt.donation))
+            .replace('{gift}', formatYen(opt.giftVal))
+            .replace('{net}', netStr);
+        }
       }
     } else {
-      if (elFurusatoBadge) {
-        elFurusatoBadge.className = 'kpi-badge badge-indigo';
-        elFurusatoBadge.textContent = t('kpi_badge_furusato_sub');
-      }
-      if (elFurusatoSub) {
-        elFurusatoSub.innerHTML = t('kpi_furusato_sub_tpl').replace('{gift}', formatYen(Math.floor(result.baseFurusatoLimit * 0.3)));
+      if (elFurusatoTitle) elFurusatoTitle.textContent = t('kpi_furusato_title');
+      if (elFurusatoVal) elFurusatoVal.textContent = formatYen(result.baseFurusatoLimit);
+      if (fi && fi.realSelfBurden > 2500) {
+        if (elFurusatoBadge) {
+          elFurusatoBadge.className = 'kpi-badge badge-red';
+          elFurusatoBadge.textContent = t('kpi_furusato_badge_over').replace('{burden}', formatYen(fi.realSelfBurden));
+        }
+        if (elFurusatoSub) {
+          elFurusatoSub.innerHTML = t('kpi_furusato_sub_over_tpl')
+            .replace('{burden}', formatYen(fi.realSelfBurden))
+            .replace('{gift}', formatYen(fi.estimatedGiftValue));
+        }
+      } else {
+        if (elFurusatoBadge) {
+          elFurusatoBadge.className = 'kpi-badge badge-indigo';
+          elFurusatoBadge.textContent = t('kpi_badge_furusato_sub');
+        }
+        if (elFurusatoSub) {
+          elFurusatoSub.innerHTML = t('kpi_furusato_sub_tpl').replace('{gift}', formatYen(Math.floor(result.baseFurusatoLimit * 0.3)));
+        }
       }
     }
 
@@ -909,14 +943,22 @@
       });
     }
 
-    // 故乡税推荐上限快速填入
+    // 故乡税推荐上限快速填入 (確定申告下智能优先填入不挤房贷上限或净赚最划算金额)
     const btnFillFurusato = document.getElementById('btn-fill-furusato-max');
     if (btnFillFurusato) {
       btnFillFurusato.addEventListener('click', () => {
         const input = getFormData();
         const res = window.TaxEngine.calculateAll(input);
         const planInput = document.getElementById('input-furusato-planned');
-        if (planInput) planInput.value = (res.baseFurusatoLimit / 10000).toFixed(1);
+        let targetLimit = res.baseFurusatoLimit;
+        if (res.furusatoRealImpact && !res.furusatoRealImpact.isOneStop) {
+          if (res.furusatoRealImpact.zeroLossLimitShinkoku > 0) {
+            targetLimit = res.furusatoRealImpact.zeroLossLimitShinkoku;
+          } else {
+            targetLimit = res.furusatoRealImpact.optimalShinkoku.donation;
+          }
+        }
+        if (planInput) planInput.value = (targetLimit / 10000).toFixed(2).replace(/\.?0+$/, '');
         updateCalculations();
       });
     }
