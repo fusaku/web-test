@@ -237,24 +237,161 @@
     },
 
     // --------------------------------------------------------------------------
-    // 10. 住宅借入金等特別控除 限额与推演
+    // 10. 住宅借入金等特別控除 限额与推演 (适配 2026年/令和8年度税制改正 最新标准)
     // --------------------------------------------------------------------------
-    getMortgageBorrowingLimit(houseType, customLimit) {
+    getMortgagePolicyInfo(houseType, options = {}) {
+      const {
+        houseCategory = 'new',            // 'new' (新築・買取再販) | 'used' (中古・既存)
+        isChildRearingHousehold = false,  // 子育て世帯・若者夫婦世帯 (19歳未満の子 or 夫婦いずれか40歳未満)
+        customLimit = 3500,               // 自定义上限 (万円)
+        moveInYear = 2026                 // 2026 (令和8~12年最新) | 2024 (令和6~7年旧过渡) | 2020 (2021年前旧制)
+      } = options;
+
       if (houseType === 'custom') {
-        return (customLimit || 4000) * 10000;
+        const limitYen = Math.max(0, Math.round((customLimit || 0) * 10000));
+        return {
+          limitYen,
+          periodYears: houseCategory === 'used' ? 10 : 13,
+          isEligibleType: limitYen > 0,
+          policyEra: moveInYear >= 2026 ? '2026' : (moveInYear >= 2022 ? '2024' : 'pre2022'),
+          houseCategory,
+          isChildRearingHousehold
+        };
       }
+
+      // 2021年之前旧税制标准 (住民税上限13.65万)
+      if (moveInYear <= 2021) {
+        const limitYen = houseType === 'certified' ? 50000000 : 40000000;
+        return {
+          limitYen,
+          periodYears: 10,
+          isEligibleType: true,
+          policyEra: 'pre2022',
+          houseCategory,
+          isChildRearingHousehold
+        };
+      }
+
+      // 2024~2025年（令和6~7年）过渡标准对照
+      if (moveInYear < 2026) {
+        if (houseCategory === 'used') {
+          const isEco = houseType === 'certified' || houseType === 'zeh' || houseType === 'energy_saving';
+          return {
+            limitYen: isEco ? 30000000 : 20000000,
+            periodYears: 10,
+            isEligibleType: true,
+            policyEra: '2024',
+            houseCategory,
+            isChildRearingHousehold
+          };
+        }
+        // 新築・買取再販 (2024~2025)
+        switch (houseType) {
+          case 'certified':
+            return { limitYen: isChildRearingHousehold ? 50000000 : 45000000, periodYears: 13, isEligibleType: true, policyEra: '2024', houseCategory, isChildRearingHousehold };
+          case 'zeh':
+            return { limitYen: isChildRearingHousehold ? 45000000 : 35000000, periodYears: 13, isEligibleType: true, policyEra: '2024', houseCategory, isChildRearingHousehold };
+          case 'energy_saving':
+            return { limitYen: isChildRearingHousehold ? 40000000 : 30000000, periodYears: 13, isEligibleType: true, policyEra: '2024', houseCategory, isChildRearingHousehold };
+          case 'general':
+            return { limitYen: 0, periodYears: 0, isEligibleType: false, policyEra: '2024', houseCategory, isChildRearingHousehold };
+          default:
+            return { limitYen: 30000000, periodYears: 13, isEligibleType: true, policyEra: '2024', houseCategory, isChildRearingHousehold };
+        }
+      }
+
+      // 2026年〜2030年（令和8年度税制改正 最新标准）
+      if (houseCategory === 'used') {
+        // 中古・既存住宅：省能性能住宅大幅扩充至13年，上限上浮
+        switch (houseType) {
+          case 'certified':
+          case 'zeh':
+            return {
+              limitYen: isChildRearingHousehold ? 45000000 : 35000000,
+              periodYears: 13,
+              isEligibleType: true,
+              policyEra: '2026',
+              houseCategory,
+              isChildRearingHousehold
+            };
+          case 'energy_saving':
+            return {
+              limitYen: isChildRearingHousehold ? 30000000 : 20000000,
+              periodYears: 13,
+              isEligibleType: true,
+              policyEra: '2026',
+              houseCategory,
+              isChildRearingHousehold
+            };
+          case 'general':
+          default:
+            return {
+              limitYen: 20000000,
+              periodYears: 10,
+              isEligibleType: true,
+              policyEra: '2026',
+              houseCategory,
+              isChildRearingHousehold
+            };
+        }
+      }
+
+      // 新築・買取再販住宅 (2026年〜2030年 令和8年最新标准)
       switch (houseType) {
         case 'certified':
-          return 45000000;
+          return {
+            limitYen: isChildRearingHousehold ? 50000000 : 45000000,
+            periodYears: 13,
+            isEligibleType: true,
+            policyEra: '2026',
+            houseCategory,
+            isChildRearingHousehold
+          };
         case 'zeh':
-          return 35000000;
+          return {
+            limitYen: isChildRearingHousehold ? 45000000 : 35000000,
+            periodYears: 13,
+            isEligibleType: true,
+            policyEra: '2026',
+            houseCategory,
+            isChildRearingHousehold
+          };
         case 'energy_saving':
-          return 30000000;
+          return {
+            limitYen: isChildRearingHousehold ? 30000000 : 20000000,
+            periodYears: 13,
+            isEligibleType: true,
+            policyEra: '2026',
+            houseCategory,
+            isChildRearingHousehold
+          };
         case 'general':
-          return 20000000;
+          // 2026年起新築不达省能标准原则上属于对象外 (0円)
+          return {
+            limitYen: 0,
+            periodYears: 0,
+            isEligibleType: false,
+            policyEra: '2026',
+            houseCategory,
+            isChildRearingHousehold
+          };
         default:
-          return 40000000;
+          return {
+            limitYen: isChildRearingHousehold ? 30000000 : 20000000,
+            periodYears: 13,
+            isEligibleType: true,
+            policyEra: '2026',
+            houseCategory,
+            isChildRearingHousehold
+          };
       }
+    },
+
+    getMortgageBorrowingLimit(houseType, customLimit, extraOptions = {}) {
+      return this.getMortgagePolicyInfo(houseType, {
+        ...extraOptions,
+        customLimit
+      }).limitYen;
     },
 
     simulateMortgageDeduction(options) {
@@ -266,24 +403,32 @@
         incomeTaxBeforeDeduction,
         incomeTaxableIncome,
         residentTaxIncomeLevyBeforeDeduction,
-        moveInYear = 2024
+        moveInYear = 2026
       } = options;
 
-      if (totalIncomeYen > 20000000 || mortgageBalanceYen <= 0) {
+      if (totalIncomeYen > 20000000 || mortgageBalanceYen <= 0 || borrowingLimitYen <= 0) {
+        let ineligibleReason = 'zero_balance';
+        if (totalIncomeYen > 20000000) ineligibleReason = 'high_income';
+        else if (borrowingLimitYen <= 0) ineligibleReason = 'house_type';
+
         return {
           applicableBalance: 0,
+          borrowingLimitYen,
           maxDeduction: 0,
           incomeTaxDeducted: 0,
           residentTaxDeducted: 0,
           totalDeducted: 0,
           wastedDeduction: 0,
           residentTaxCap: 0,
-          isEligible: totalIncomeYen <= 20000000
+          isEligible: false,
+          ineligibleReason
         };
       }
 
       const applicableBalance = Math.min(mortgageBalanceYen, borrowingLimitYen);
-      const maxDeduction = Math.floor(applicableBalance * deductionRate);
+      // 消除 JS 浮点精度误差 (如 3000万 * 0.007 = 209999.99999999997 -> 210000) 并按国税厅规则 100円未満切捨て
+      const rawMaxDeduction = Math.floor(applicableBalance * deductionRate + 1e-6);
+      const maxDeduction = Math.floor(rawMaxDeduction / 100) * 100;
 
       // 第一步：当年所得税抵扣
       const incomeTaxDeducted = Math.min(incomeTaxBeforeDeduction, maxDeduction);
@@ -305,13 +450,15 @@
 
       return {
         applicableBalance,
+        borrowingLimitYen,
         maxDeduction,
         incomeTaxDeducted,
         residentTaxDeducted,
         totalDeducted,
         wastedDeduction,
         residentTaxCap,
-        isEligible: true
+        isEligible: true,
+        ineligibleReason: null
       };
     },
 
@@ -419,12 +566,20 @@
       // 9. ふるさと納税 基准上限额 (神奈川所得割精准公式)
       const baseFurusatoLimit = this.calcFurusatoLimit(adjustedResidentIncomeLevy, incomeTaxBracket.rate, residentTaxRate);
 
-      // 10. 住宅ローン減税 基准模拟
+      // 10. 住宅ローン減税 基准模拟 (2026年/令和8年最新税制改正)
       const enableMortgage = !!input.enableMortgage;
       const mortgageBalanceYen = enableMortgage ? Math.round((parseFloat(input.mortgageBalanceMan) || 0) * 10000) : 0;
-      const borrowingLimitYen = this.getMortgageBorrowingLimit(input.houseType, parseFloat(input.customLimitMan));
+      const houseCategory = input.houseCategory || 'new';
+      const isChildRearingHousehold = !!input.isChildRearingHousehold;
+      const moveInYear = parseInt(input.moveInYear || 2026, 10);
+      const mortgagePolicy = this.getMortgagePolicyInfo(input.houseType, {
+        houseCategory,
+        isChildRearingHousehold,
+        customLimit: parseFloat(input.customLimitMan),
+        moveInYear
+      });
+      const borrowingLimitYen = mortgagePolicy.limitYen;
       const deductionRate = (parseFloat(input.deductionRate) || 0.7) / 100;
-      const moveInYear = parseInt(input.moveInYear || 2024, 10);
 
       const baseMortgageSim = this.simulateMortgageDeduction({
         mortgageBalanceYen,
@@ -595,6 +750,7 @@
         adjustedResidentIncomeLevy,
         residentPerCapitaLevy,
         baseFurusatoLimit,
+        mortgagePolicy,
         baseMortgageSim,
         plannedFurusatoDonation,
         actualDonation,

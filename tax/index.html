@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>税金・到手收入计算器 | 神奈川·横滨标准</title>
   <meta name="description" content="专为神奈川县及横滨市正社员打造的年度税金试算与节税推演工具。严格适配协会健保神奈川支部(5.01%)、横滨市个人住民税(10.025%含水源税与横滨绿税)、完整商业保险料控除、住宅借入金等特别控除(住宅ローン減税)及ふるさと納税(故乡税)One-Stop与确定申告联动避坑分析。">
-  <link rel="stylesheet" href="css/style.css?v=20261123_01">
+  <link rel="stylesheet" href="css/style.css?v=20261213_01">
   <script>
     // 独立轻量主题防闪烁预处理 (与房贷模拟器双向同步)
     (function() {
@@ -36,7 +36,7 @@
       }
     };
   </script>
-  <script src="js/i18n.js?v=20261122_03"></script>
+  <script src="js/i18n.js?v=20261213_01"></script>
 </head>
 
 <body>
@@ -118,10 +118,10 @@
           <div class="form-group">
             <label class="form-label" for="input-income">
               <span data-i18n="lbl_gross_income">税前额面年收入 (支払金額)</span>
-              <span id="display-income-yen" class="label-hint">¥7,000,000</span>
+              <span id="display-income-yen" class="label-hint">¥4,300,000</span>
             </label>
             <div class="input-addon-wrap">
-              <input type="number" id="input-income" class="form-input" min="100" max="10000" step="10" value="700">
+              <input type="number" id="input-income" class="form-input" min="100" max="10000" step="10" value="430">
               <span class="input-addon" data-i18n="unit_man">万円</span>
             </div>
             <div id="chips-income-container" class="quick-chips">
@@ -160,7 +160,7 @@
             </div>
             <div id="wrap-manual-si" style="display:none; margin-top:10px;">
               <div class="input-addon-wrap">
-                <input type="number" id="input-manual-si" class="form-input" min="0" max="2000" step="1" value="105">
+                <input type="number" id="input-manual-si" class="form-input" min="0" max="2000" step="1" value="64">
                 <span class="input-addon" data-i18n="unit_man">万円</span>
               </div>
               <p style="font-size:11px; color:var(--text-muted); margin-top:4px;" data-i18n="hint_manual_si">填写源泉征收票上的「社会保険料等の金額」</p>
@@ -304,13 +304,45 @@
               </div>
             </div>
 
+            <!-- 住宅区分：新築/買取再販 vs 中古/既存 (2026年税制改正核心区分) -->
             <div class="form-group">
-              <label class="form-label" for="select-house-type" data-i18n="lbl_house_type">房屋环保性能类别 (贷款上限)</label>
+              <label class="form-label">
+                <span data-i18n="lbl_house_category">住宅类别 (新築 / 中古)</span>
+                <span class="label-hint" data-i18n="hint_house_category">2026年(令和8年)改正</span>
+              </label>
+              <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--text-secondary);">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                  <input type="radio" name="house-category" value="new" checked>
+                  <span data-i18n="house_cat_new">新築・買取再販住宅</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                  <input type="radio" name="house-category" value="used">
+                  <span data-i18n="house_cat_used">中古 (既存) 住宅</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 育儿世帯・年轻夫妇世帯上浮开关 -->
+            <div class="form-group">
+              <label class="toggle-wrap">
+                <div>
+                  <span style="font-size:13px; font-weight:600; color:var(--text-secondary);" data-i18n="lbl_child_rearing">育儿世帯・年轻夫妇世帯 (额度上浮)</span>
+                  <p style="font-size:11px; color:var(--text-muted); margin-top:2px;" data-i18n="hint_child_rearing">有19岁以下子女 或 夫妻任一方未满40岁（借入上限 +500万~1,000万）</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="input-child-rearing">
+                  <span class="slider"></span>
+                </label>
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="select-house-type" data-i18n="lbl_house_type">房屋环保性能类别 (2026年最新限度额)</label>
               <select id="select-house-type" class="form-select">
-                <option value="energy_saving" selected data-i18n="house_opt_energy">省节能标准适配住宅 (上限 3,000~4,000万)</option>
-                <option value="zeh" data-i18n="house_opt_zeh">ZEH 水准省能住宅 (上限 3,500~4,500万)</option>
-                <option value="certified" data-i18n="house_opt_cert">认定长期优良/低碳住宅 (上限 4,500~5,000万)</option>
-                <option value="general" data-i18n="house_opt_gen">一般其他住宅 (上限 2,000万)</option>
+                <option value="energy_saving" selected data-i18n="house_opt_energy">省能标准适配住宅 (一般2,000万 / 育儿3,000万)</option>
+                <option value="zeh" data-i18n="house_opt_zeh">ZEH 水准省能住宅 (一般3,500万 / 育儿4,500万)</option>
+                <option value="certified" data-i18n="house_opt_cert">认定长期优良/低碳住宅 (新築4,500~5,000万 / 中古3,500~4,500万)</option>
+                <option value="general" data-i18n="house_opt_gen">其他一般住宅 (2026新築対象外 / 中古2,000万·10年)</option>
                 <option value="custom" data-i18n="house_opt_custom">自定义贷款上限额</option>
               </select>
             </div>
@@ -318,7 +350,7 @@
             <div id="wrap-custom-limit" class="form-group" style="display:none;">
               <label class="form-label" for="input-custom-limit" data-i18n="lbl_custom_limit">自定义贷款上限额</label>
               <div class="input-addon-wrap">
-                <input type="number" id="input-custom-limit" class="form-input" min="100" max="10000" step="50" value="4000">
+                <input type="number" id="input-custom-limit" class="form-input" min="100" max="10000" step="50" value="3500">
                 <span class="input-addon" data-i18n="unit_man">万円</span>
               </div>
             </div>
@@ -333,12 +365,18 @@
               </div>
 
               <div class="form-group">
-                <label class="form-label" for="select-move-in-year" data-i18n="lbl_movein_year">入居年份</label>
+                <label class="form-label" for="select-move-in-year" data-i18n="lbl_movein_year">入居年份 (税制版本)</label>
                 <select id="select-move-in-year" class="form-select">
-                  <option value="2024" selected data-i18n="movein_post2022">2022年之后 (住民上限9.75万)</option>
-                  <option value="2020" data-i18n="movein_pre2022">2021年之前 (住民上限13.65万)</option>
+                  <option value="2026" selected data-i18n="movein_2026">2026~2030年 (令和8年最新 · 住民9.75万)</option>
+                  <option value="2024" data-i18n="movein_2024">2024~2025年 (旧过渡标准 · 住民9.75万)</option>
+                  <option value="2020" data-i18n="movein_pre2022">2021年之前 (旧税制 · 住民13.65万)</option>
                 </select>
               </div>
+            </div>
+
+            <!-- 2026年政策实时生效规则提示框 -->
+            <div id="mortgage-policy-summary" style="margin-top:8px; padding:10px 12px; border-radius:var(--radius-sm); background:var(--bg-subtle); border:1px solid var(--border-color); border-left:3px solid var(--success); font-size:12px; color:var(--text-secondary); line-height:1.55;">
+              <!-- 由 app.js 动态渲染当前生效的限度额、控除期间与超额提示 -->
             </div>
           </div>
         </section>
@@ -695,9 +733,9 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <!-- 引入用户配置、税金引擎与应用控制器 -->
-  <script src="config.js?v=20261122_03"></script>
-  <script src="js/tax-engine.js?v=20261122_03"></script>
-  <script src="js/app.js?v=20261122_03"></script>
+  <script src="config.js?v=20261213_01"></script>
+  <script src="js/tax-engine.js?v=20261213_01"></script>
+  <script src="js/app.js?v=20261213_01"></script>
 
 </body>
 

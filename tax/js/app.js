@@ -49,13 +49,15 @@
     const lifeInsuranceAnnuityMan = parseFloat(document.getElementById('input-life-annuity')?.value) || 0;
     const earthquakeInsuranceMan = parseFloat(document.getElementById('input-eq-ins')?.value) || 0;
 
-    // 房贷相关
+    // 房贷相关 (2026年/令和8年最新税制改正)
     const enableMortgage = !!document.getElementById('input-enable-mortgage')?.checked;
     const mortgageBalanceMan = parseFloat(document.getElementById('input-mortgage-balance')?.value) || 0;
     const deductionRate = parseFloat(document.getElementById('input-deduction-rate')?.value) || 0.7;
+    const houseCategory = document.querySelector('input[name="house-category"]:checked')?.value || 'new';
+    const isChildRearingHousehold = !!document.getElementById('input-child-rearing')?.checked;
     const houseType = document.getElementById('select-house-type')?.value || 'energy_saving';
-    const customLimitMan = parseFloat(document.getElementById('input-custom-limit')?.value) || 4000;
-    const moveInYear = parseInt(document.getElementById('select-move-in-year')?.value, 10) || 2024;
+    const customLimitMan = parseFloat(document.getElementById('input-custom-limit')?.value) || 3500;
+    const moveInYear = parseInt(document.getElementById('select-move-in-year')?.value, 10) || 2026;
 
     // 故乡税
     const preferredMethod = document.querySelector('input[name="furusato-method"]:checked')?.value || 'onestop';
@@ -79,6 +81,8 @@
       enableMortgage,
       mortgageBalanceMan,
       deductionRate,
+      houseCategory,
+      isChildRearingHousehold,
       houseType,
       customLimitMan,
       moveInYear,
@@ -178,6 +182,33 @@
     if (regionBadge) {
       regionBadge.innerHTML = input.regionPrefecture === 'yokohama' ? t('region_yokohama_badge') : t('region_other_badge');
     }
+
+    // 动态渲染 2026 年房贷减税政策生效摘要框
+    const policyBox = document.getElementById('mortgage-policy-summary');
+    if (policyBox && result.mortgagePolicy) {
+      const p = result.mortgagePolicy;
+      if (!p.isEligibleType || p.limitYen <= 0) {
+        policyBox.style.borderLeftColor = 'var(--danger)';
+        policyBox.innerHTML = t('policy_summary_ineligible');
+      } else {
+        policyBox.style.borderLeftColor = 'var(--success)';
+        const limitManStr = `${Math.round(p.limitYen / 10000).toLocaleString('ja-JP')}${t('unit_man')}`;
+        const rawMaxPerYear = Math.floor(p.limitYen * ((input.deductionRate || 0.7) / 100) + 1e-6);
+        const maxPerYear = formatYen(Math.floor(rawMaxPerYear / 100) * 100);
+        let html = t('policy_summary_tpl')
+          .replace('{limit}', limitManStr)
+          .replace('{years}', p.periodYears)
+          .replace('{max}', maxPerYear);
+        const balYen = (input.mortgageBalanceMan || 0) * 10000;
+        if (balYen > p.limitYen) {
+          const balManStr = `${Math.round(input.mortgageBalanceMan).toLocaleString('ja-JP')}${t('unit_man')}`;
+          html += t('policy_summary_cap_note')
+            .replace(/\{limit\}/g, limitManStr)
+            .replace('{bal}', balManStr);
+        }
+        policyBox.innerHTML = html;
+      }
+    }
   }
 
   /**
@@ -208,12 +239,19 @@
       }
     } else {
       if (elMortVal) elMortVal.textContent = '¥0';
+      const isIneligibleHouse = input.enableMortgage && result.baseMortgageSim.ineligibleReason === 'house_type';
       if (elMortSub) {
-        elMortSub.textContent = input.enableMortgage ? t('kpi_mortgage_fallback_high') : t('kpi_mortgage_fallback_none');
+        if (!input.enableMortgage) {
+          elMortSub.textContent = t('kpi_mortgage_fallback_none');
+        } else if (isIneligibleHouse) {
+          elMortSub.textContent = t('kpi_mortgage_fallback_house');
+        } else {
+          elMortSub.textContent = t('kpi_mortgage_fallback_high');
+        }
       }
       if (elMortBadge) {
-        elMortBadge.className = 'kpi-badge badge-blue';
-        elMortBadge.textContent = t('kpi_mortgage_badge_none');
+        elMortBadge.className = isIneligibleHouse ? 'kpi-badge badge-red' : 'kpi-badge badge-blue';
+        elMortBadge.textContent = isIneligibleHouse ? t('kpi_mortgage_badge_ineligible') : t('kpi_mortgage_badge_none');
       }
     }
 
@@ -733,7 +771,7 @@
    */
   function renderChips() {
     const config = window.TAX_CONFIG || {};
-    const incomes = (config.quickChips && config.quickChips.incomes) || [400, 500, 600, 700, 800, 900, 1000, 1200, 1500];
+    const incomes = (config.quickChips && config.quickChips.incomes) || [350, 400, 430, 500, 600, 700, 800, 1000, 1200];
     const mortBalances = (config.quickChips && config.quickChips.mortgageBalances) || [2000, 2500, 3000, 3190, 3500, 4000, 5000];
 
     const incomeContainer = document.getElementById('chips-income-container');
@@ -965,6 +1003,14 @@
     if (mort.deductionRate !== undefined) {
       const el = document.getElementById('input-deduction-rate');
       if (el) el.value = mort.deductionRate;
+    }
+    if (mort.houseCategory) {
+      const r = document.querySelector(`input[name="house-category"][value="${mort.houseCategory}"]`);
+      if (r) r.checked = true;
+    }
+    if (mort.isChildRearingHousehold !== undefined) {
+      const el = document.getElementById('input-child-rearing');
+      if (el) el.checked = !!mort.isChildRearingHousehold;
     }
     if (mort.houseType) {
       const el = document.getElementById('select-house-type');
