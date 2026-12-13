@@ -486,11 +486,11 @@ input:checked + .slider:before {
   transform: translateX(20px);
 }
 
-/* KPI 核心大指标看板 */
+/* KPI 核心大指标看板：对称 2×2 宽敞布局，杜绝 3+1 孤儿卡片与文字折行 */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .kpi-card {

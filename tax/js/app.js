@@ -255,12 +255,45 @@
       }
     }
 
-    // KPI 2: 故乡税上限
+    // KPI 2: 故乡税上限 (区分 One-Stop vs 確定申告 真实自负与房贷挤压)
     const elFurusatoVal = document.getElementById('kpi-furusato-val');
     const elFurusatoSub = document.getElementById('kpi-furusato-sub');
+    const elFurusatoBadge = document.getElementById('kpi-furusato-badge');
+    const fi = result.furusatoRealImpact;
     if (elFurusatoVal) elFurusatoVal.textContent = formatYen(result.baseFurusatoLimit);
-    if (elFurusatoSub) {
-      elFurusatoSub.innerHTML = t('kpi_furusato_sub_tpl').replace('{gift}', formatYen(Math.floor(result.baseFurusatoLimit * 0.3)));
+    if (fi && !fi.isOneStop && fi.mortgageLoss > 0) {
+      if (elFurusatoBadge) {
+        elFurusatoBadge.className = 'kpi-badge badge-amber';
+        elFurusatoBadge.textContent = t('kpi_furusato_badge_loss')
+          .replace('{burden}', formatYen(fi.realSelfBurden))
+          .replace('{loss}', formatYen(fi.mortgageLoss));
+      }
+      if (elFurusatoSub) {
+        const netStr = (fi.realNetProfit >= 0 ? '+' : '-') + formatYen(Math.abs(fi.realNetProfit));
+        elFurusatoSub.innerHTML = t('kpi_furusato_sub_loss_tpl')
+          .replace('{loss}', formatYen(fi.mortgageLoss))
+          .replace('{burden}', formatYen(fi.realSelfBurden))
+          .replace('{gift}', formatYen(fi.estimatedGiftValue))
+          .replace('{net}', netStr);
+      }
+    } else if (fi && fi.realSelfBurden > 2500) {
+      if (elFurusatoBadge) {
+        elFurusatoBadge.className = 'kpi-badge badge-red';
+        elFurusatoBadge.textContent = t('kpi_furusato_badge_over').replace('{burden}', formatYen(fi.realSelfBurden));
+      }
+      if (elFurusatoSub) {
+        elFurusatoSub.innerHTML = t('kpi_furusato_sub_over_tpl')
+          .replace('{burden}', formatYen(fi.realSelfBurden))
+          .replace('{gift}', formatYen(fi.estimatedGiftValue));
+      }
+    } else {
+      if (elFurusatoBadge) {
+        elFurusatoBadge.className = 'kpi-badge badge-indigo';
+        elFurusatoBadge.textContent = t('kpi_badge_furusato_sub');
+      }
+      if (elFurusatoSub) {
+        elFurusatoSub.innerHTML = t('kpi_furusato_sub_tpl').replace('{gift}', formatYen(Math.floor(result.baseFurusatoLimit * 0.3)));
+      }
     }
 
     // KPI 3: 到手收入 (手取り)
@@ -392,20 +425,25 @@
   }
 
   /**
-   * 3.6 故乡税购买筹划与回报分析
+   * 3.6 故乡税购买筹划与回报分析 (按真实税负差额计算，精确反映確定申告房贷挤压与超额成本)
    */
   function renderFurusatoPlanner(result) {
-    const donation = result.actualDonation;
-    const selfBurden = Math.min(donation, 2000);
-    const taxDeducted = Math.max(0, donation - 2000);
-    const giftVal = result.estimatedGiftValue;
-    const netProfit = giftVal - selfBurden;
+    const fi = result.furusatoRealImpact;
+    const donation = fi ? fi.donation : result.actualDonation;
+    const selfBurden = fi ? fi.realSelfBurden : Math.min(donation, 2000);
+    const taxDeducted = fi ? fi.realTaxSaved : Math.max(0, donation - 2000);
+    const giftVal = fi ? fi.estimatedGiftValue : result.estimatedGiftValue;
+    const netProfit = fi ? fi.realNetProfit : (giftVal - selfBurden);
 
     document.getElementById('plan-donation-display').textContent = formatYen(donation);
     document.getElementById('plan-self-burden').textContent = formatYen(selfBurden);
     document.getElementById('plan-tax-deduction').textContent = formatYen(taxDeducted);
     document.getElementById('plan-gift-val').textContent = formatYen(giftVal);
-    document.getElementById('plan-net-profit').textContent = `+${formatYen(netProfit)}`;
+    const elNet = document.getElementById('plan-net-profit');
+    if (elNet) {
+      elNet.textContent = (netProfit >= 0 ? '+' : '-') + formatYen(Math.abs(netProfit));
+      elNet.style.color = netProfit >= 0 ? 'var(--success)' : 'var(--danger)';
+    }
   }
 
   /**

@@ -763,10 +763,25 @@
       // 层级 B: 扣除商业保险实付保费后的实际净自由现金 (Net Cash after Insurance Premiums)
       const netCashTakeHomePay = Math.max(0, standardTakeHomePay - totalCommercialPremiumsPaid);
 
-      // 若执行故乡税捐款后的手头现金流
+      // 若执行故乡税捐款后的手头现金流与真实损益（计入確定申告导致的房贷减税挤压损失及超额部分）
       const actualTakeHomePay = Math.max(0, grossIncome - socialInsurance.total - finalNetIncomeTax - finalResidentTax - actualDonation - totalCommercialPremiumsPaid);
       const estimatedGiftValue = Math.floor(actualDonation * 0.30);
       const totalEconomicBenefit = actualTakeHomePay + estimatedGiftValue;
+
+      const baseTaxWithoutFurusato = baseNetIncomeTax + baseNetResidentTax;
+      const actualTaxWithFurusato = finalNetIncomeTax + finalResidentTax;
+      const realTaxSavedByFurusato = Math.max(0, baseTaxWithoutFurusato - actualTaxWithFurusato);
+      const realSelfBurden = Math.max(0, actualDonation - realTaxSavedByFurusato);
+      const realNetProfit = estimatedGiftValue - realSelfBurden;
+      const furusatoRealImpact = {
+        isOneStop,
+        donation: actualDonation,
+        realTaxSaved: realTaxSavedByFurusato,
+        realSelfBurden,
+        estimatedGiftValue,
+        realNetProfit,
+        mortgageLoss: isOneStop ? 0 : mortgageLossFromShinkoku
+      };
 
       return {
         region: {
@@ -808,6 +823,7 @@
         baseMortgageSim,
         plannedFurusatoDonation,
         actualDonation,
+        furusatoRealImpact,
         onestop: {
           mortgageDeducted: onestopTotalMortgageDeducted,
           incomeTaxDeducted: onestopIncomeTaxDeducted,
