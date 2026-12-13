@@ -22,13 +22,12 @@
 
   const TaxEngine = {
     // --------------------------------------------------------------------------
-    // 1. 給与所得控除 计算
+    // 1. 給与所得控除 计算 (令和8年分/2026年 国税厅最新标准：最低保障额74万円)
     // --------------------------------------------------------------------------
     calcEmploymentIncomeDeduction(grossIncome) {
       if (grossIncome <= 0) return 0;
-      if (grossIncome <= 550000) return grossIncome;
-      if (grossIncome <= 1625000) return 550000;
-      if (grossIncome <= 1800000) return Math.floor(grossIncome * 0.40 - 100000);
+      if (grossIncome <= 740000) return grossIncome;
+      if (grossIncome <= 2200000) return 740000;
       if (grossIncome <= 3600000) return Math.floor(grossIncome * 0.30 + 80000);
       if (grossIncome <= 6600000) return Math.floor(grossIncome * 0.20 + 440000);
       if (grossIncome <= 8500000) return Math.floor(grossIncome * 0.10 + 1100000);
@@ -77,17 +76,45 @@
     },
 
     // --------------------------------------------------------------------------
-    // 3. 基礎控除 计算
+    // 3. 基礎控除 计算 (令和8年分/2026年 国税厅最新改正标准)
+    //    ※ 住民税基礎控除仍维持 43万円；調整控除用人的控除差额依法锁定为 5万円
     // --------------------------------------------------------------------------
     calcBasicDeduction(totalIncome) {
-      if (totalIncome <= 24000000) {
-        return { incomeTax: 480000, residentTax: 430000, humanDiff: 50000 };
+      let it = 0;
+      if (totalIncome <= 1320000) {
+        it = 1040000;
+      } else if (totalIncome <= 3360000) {
+        it = 990000;
+      } else if (totalIncome <= 4890000) {
+        it = 680000;
+      } else if (totalIncome <= 6550000) {
+        it = 670000;
+      } else if (totalIncome <= 23500000) {
+        it = 620000;
+      } else if (totalIncome <= 24000000) {
+        it = 480000;
       } else if (totalIncome <= 24500000) {
-        return { incomeTax: 320000, residentTax: 290000, humanDiff: 30000 };
+        it = 320000;
       } else if (totalIncome <= 25000000) {
-        return { incomeTax: 160000, residentTax: 150000, humanDiff: 10000 };
+        it = 160000;
+      } else {
+        it = 0;
       }
-      return { incomeTax: 0, residentTax: 0, humanDiff: 0 };
+
+      let rt = 0;
+      let humanDiff = 0;
+      if (totalIncome <= 24000000) {
+        rt = 430000;
+        humanDiff = 50000; // 地方税法规定調整控除用基础控除人的差额仍为 5 万円
+      } else if (totalIncome <= 24500000) {
+        rt = 290000;
+        humanDiff = 30000;
+      } else if (totalIncome <= 25000000) {
+        rt = 150000;
+        humanDiff = 10000;
+      }
+
+      return { incomeTax: it, residentTax: rt, humanDiff };
     },
 
     // --------------------------------------------------------------------------
@@ -463,13 +490,13 @@
     },
 
     // --------------------------------------------------------------------------
-    // 11. ふるさと納税 上限额精准公式 (适配神奈川 10.025% 所得割税率)
+    // 11. ふるさと納税 上限额精准公式 (地方税法特例控除分 90% - 所得税率×1.021)
     // --------------------------------------------------------------------------
-    calcFurusatoLimit(residentTaxIncomeLevyAdjusted, incomeTaxRate, residentTaxRate = 0.10025) {
+    calcFurusatoLimit(residentTaxIncomeLevyAdjusted, incomeTaxRate) {
       if (residentTaxIncomeLevyAdjusted <= 0) return 2000;
-      // 住民税特例分上限 = 住民税所得割額(調整控除後) × 20%
-      // 上限額 = (住民税所得割額 × 0.20) / (1.00 - 神奈川住民税率 - 所得税率 × 1.021) + 2,000円
-      const denominator = (1.00 - residentTaxRate) - (incomeTaxRate * 1.021);
+      // 住民税特例分上限 = 住民税所得割額(調整控除後・住宅ローン控除前) × 20%
+      // 地方税法规定：基本分固定 10%，特例分比例固定为 (90% - 所得税率 × 1.021)
+      const denominator = 0.90 - (incomeTaxRate * 1.021);
       if (denominator <= 0) return 2000;
 
       const limit = Math.floor((residentTaxIncomeLevyAdjusted * 0.20) / denominator) + 2000;
@@ -625,26 +652,40 @@
 
       const mortgageLossFromShinkoku = Math.max(0, baseMortgageSim.totalDeducted - shinkokuMortgageSim.totalDeducted);
 
+      // 精确二分查找：在確定申告模式下，不造成任何房贷减税损失的最大安全故乡税额度
+      // （精确计入“所得税下降 + 住民税5%转嫁上限同步缩水”的双重挤压效应以及跨税率档变化）
       let safeFurusatoLimitShinkoku = baseFurusatoLimit;
-      if (enableMortgage && baseMortgageSim.maxDeduction > 0) {
-        if (rawIncomeTax < baseMortgageSim.maxDeduction) {
-          if (baseMortgageSim.residentTaxDeducted >= baseMortgageSim.residentTaxCap) {
-            safeFurusatoLimitShinkoku = 2000;
-          } else {
-            const remainingCapRoom = baseMortgageSim.residentTaxCap - baseMortgageSim.residentTaxDeducted;
-            const maxAllowableIncomeTaxDrop = Math.min(rawIncomeTax, remainingCapRoom);
-            if (incomeTaxBracket.rate > 0) {
-              const maxDonationRoom = Math.floor(maxAllowableIncomeTaxDrop / incomeTaxBracket.rate) + 2000;
-              safeFurusatoLimitShinkoku = Math.min(baseFurusatoLimit, Math.max(2000, maxDonationRoom));
+      if (enableMortgage && baseMortgageSim.maxDeduction > 0 && baseFurusatoLimit > 2000) {
+        const checkNoMortgageLoss = (donationYen) => {
+          const ded = Math.max(0, donationYen - 2000);
+          const newTaxable = Math.max(0, Math.floor((incomeTaxableIncome - ded) / 1000) * 1000);
+          const newRawIT = this.calcRawIncomeTax(newTaxable);
+          const sim = this.simulateMortgageDeduction({
+            mortgageBalanceYen,
+            borrowingLimitYen,
+            deductionRate,
+            totalIncomeYen: employmentIncome,
+            incomeTaxBeforeDeduction: newRawIT,
+            incomeTaxableIncome: newTaxable,
+            residentTaxIncomeLevyBeforeDeduction: adjustedResidentIncomeLevy,
+            moveInYear
+          });
+          return sim.totalDeducted >= baseMortgageSim.totalDeducted;
+        };
+
+        if (!checkNoMortgageLoss(baseFurusatoLimit)) {
+          let lo = 2000;
+          let hi = baseFurusatoLimit;
+          while (hi - lo >= 100) {
+            const mid = Math.floor((lo + hi) / 200) * 100;
+            if (mid <= lo) break;
+            if (checkNoMortgageLoss(mid)) {
+              lo = mid;
+            } else {
+              hi = mid;
             }
           }
-        } else {
-          const margin = rawIncomeTax - baseMortgageSim.maxDeduction;
-          if (incomeTaxBracket.rate > 0) {
-            const totalBuffer = margin + baseMortgageSim.residentTaxCap;
-            const totalMaxDonation = Math.floor(totalBuffer / incomeTaxBracket.rate) + 2000;
-            safeFurusatoLimitShinkoku = Math.min(baseFurusatoLimit, Math.max(2000, totalMaxDonation));
-          }
+          safeFurusatoLimitShinkoku = lo;
         }
       }
 
@@ -665,13 +706,21 @@
       let finalNetIncomeTax = 0;
       let finalReconstructionTax = 0;
       let finalResidentTax = 0;
+      const furusatoSpecialCap = Math.floor(adjustedResidentIncomeLevy * 0.20);
 
       if (isOneStop) {
         const baseIT = Math.max(0, rawIncomeTax - activeMortgage.incomeTaxDeducted);
         finalReconstructionTax = Math.floor(baseIT * 0.021);
         finalNetIncomeTax = baseIT + finalReconstructionTax;
 
-        const furusatoResidentDeduction = Math.max(0, actualDonation - 2000);
+        // One-Stop 住民税控除 = 基本分(10%) + 特例分(受所得割20%上限) + 申告特例控除分(替代所得税部分)
+        const furusatoBase = Math.max(0, Math.min(actualDonation, Math.floor(employmentIncome * 0.30)) - 2000);
+        const basicPart = Math.floor(furusatoBase * 0.10);
+        const specialRate = Math.max(0, 0.90 - incomeTaxBracket.rate * 1.021);
+        const specialPart = Math.min(Math.floor(furusatoBase * specialRate), furusatoSpecialCap);
+        const oneStopExtraPart = Math.floor(specialPart * (incomeTaxBracket.rate * 1.021) / (specialRate > 0 ? specialRate : 1));
+        const furusatoResidentDeduction = Math.min(furusatoBase, basicPart + specialPart + oneStopExtraPart);
+
         const netResidentIncomeLevy = Math.max(
           0,
           adjustedResidentIncomeLevy - activeMortgage.residentTaxDeducted - furusatoResidentDeduction
@@ -682,12 +731,17 @@
         finalReconstructionTax = Math.floor(baseIT * 0.021);
         finalNetIncomeTax = baseIT + finalReconstructionTax;
 
-        // 確定申告 下住民税控除合計 = 基本分 (10%) + 特例分 (90% - 所得税率 × 1.021)
-        // 合计抵扣 = (寄附金 - 2000) × (1.00 - 所得税率 × 1.021)
-        const furusatoResidentPortion = Math.max(0, actualDonation - 2000) * (1.00 - incomeTaxBracket.rate * 1.021);
+        // 確定申告 下住民税控除合計 = 基本分 (10%) + 特例分 (90% - 所得税率 × 1.021，受所得割20%上限)
+        const shinkokuRate = this.getIncomeTaxRateAndDeduction(shinkokuNewIncomeTaxable).rate;
+        const furusatoBase = Math.max(0, Math.min(actualDonation, Math.floor(employmentIncome * 0.30)) - 2000);
+        const basicPart = Math.floor(furusatoBase * 0.10);
+        const specialRate = Math.max(0, 0.90 - shinkokuRate * 1.021);
+        const specialPart = Math.min(Math.floor(furusatoBase * specialRate), furusatoSpecialCap);
+        const furusatoResidentPortion = basicPart + specialPart;
+
         const netResidentIncomeLevy = Math.max(
           0,
-          adjustedResidentIncomeLevy - activeMortgage.residentTaxDeducted - Math.floor(furusatoResidentPortion)
+          adjustedResidentIncomeLevy - activeMortgage.residentTaxDeducted - furusatoResidentPortion
         );
         finalResidentTax = netResidentIncomeLevy + residentPerCapitaLevy;
       }
