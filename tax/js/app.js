@@ -430,13 +430,46 @@
 
     if (input.enableMortgage) {
       if (loss > 0) {
-        alertBox.className = 'alert-box alert-warning';
+        const fi = result.furusatoRealImpact;
+        const opt = fi ? fi.optimalShinkoku : null;
+        const zeroLimit = fi ? fi.zeroLossLimitShinkoku : 0;
+        const shinkokuBurden = fi && !fi.isOneStop ? fi.realSelfBurden : (2000 + loss);
+        const giftVal = result.estimatedGiftValue;
+        const netProfit = giftVal - shinkokuBurden;
+        const netStr = (netProfit >= 0 ? '+' : '-') + formatYen(Math.abs(netProfit));
+        const optNetStr = opt ? ((opt.netProfit >= 0 ? '+' : '-') + formatYen(Math.abs(opt.netProfit))) : netStr;
+        const discountStr = giftVal > 0 ? ((shinkokuBurden / giftVal) * 10).toFixed(1) : '—';
+
+        const isNetLoss = netProfit <= 0;
+        const titleTpl = isNetLoss ? t('alert_loss_title_negative') : t('alert_loss_title');
+        let adviceHtml = '';
+        if (zeroLimit > 0) {
+          adviceHtml = t('alert_loss_advice_safe_range')
+            .replace('{safe}', formatYen(zeroLimit))
+            .replace('{opt}', formatYen(opt ? opt.donation : donation))
+            .replace('{net}', optNetStr);
+        } else if (isNetLoss) {
+          adviceHtml = t('alert_loss_advice_no_buy').replace('{net}', netStr);
+        } else {
+          adviceHtml = t('alert_loss_advice_still_profit')
+            .replace('{donation}', formatYen(donation))
+            .replace('{loss}', formatYen(loss))
+            .replace('{burden}', formatYen(shinkokuBurden))
+            .replace('{gift}', formatYen(giftVal))
+            .replace('{net}', netStr)
+            .replace('{discount}', discountStr);
+        }
+
+        alertBox.className = isNetLoss ? 'alert-box alert-danger' : 'alert-box alert-warning';
         alertBox.innerHTML = `
-          <span class="alert-icon">⚠️</span>
+          <span class="alert-icon">${isNetLoss ? '🚫' : '⚠️'}</span>
           <div>
-            <strong>${t('alert_loss_title').replace('{loss}', formatYen(loss))}</strong><br>
-            ${t('alert_loss_reason').replace('{cap}', formatYen(result.baseMortgageSim.residentTaxCap))}<br>
-            ${t('alert_loss_advice').replace('{safe}', formatYen(safeLimit))}
+            <strong>${titleTpl.replace('{loss}', formatYen(loss))}</strong><br>
+            ${t('alert_loss_reason')
+              .replace('{cap}', formatYen(result.baseMortgageSim.residentTaxCap))
+              .replace('{loss}', formatYen(loss))
+              .replace('{burden}', formatYen(shinkokuBurden))}<br>
+            ${adviceHtml}
           </div>
         `;
       } else {
