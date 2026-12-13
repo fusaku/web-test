@@ -401,9 +401,10 @@
       container.style.display = 'block';
 
       const capText = input.moveInYear >= 2022 ? '97,500円' : '136,500円';
+      const activeCap = result.activeMortgage.residentTaxCap !== undefined ? result.activeMortgage.residentTaxCap : result.baseMortgageSim.residentTaxCap;
       document.getElementById('mortgage-res-cap-text').textContent = t('mortgage_res_cap_tpl')
         .replace('{cap}', capText)
-        .replace('{amount}', formatYen(result.baseMortgageSim.residentTaxCap));
+        .replace('{amount}', formatYen(activeCap));
     } else {
       container.style.display = 'none';
     }
@@ -415,14 +416,20 @@
   function renderComparisonSection(result, input) {
     const donation = result.actualDonation;
     const loss = result.shinkoku.mortgageLossFromShinkoku;
-    const safeLimit = result.shinkoku.safeFurusatoLimitShinkoku;
+    const isOneStop = input.preferredMethod === 'onestop';
+
+    // 动态高亮当前选中的申报方式对比卡片
+    const cardOneStop = document.getElementById('card-method-onestop');
+    const cardShinkoku = document.getElementById('card-method-shinkoku');
+    if (cardOneStop) cardOneStop.classList.toggle('recommended', isOneStop);
+    if (cardShinkoku) cardShinkoku.classList.toggle('recommended', !isOneStop);
 
     document.getElementById('onestop-mortgage-ded').textContent = formatYen(result.onestop.mortgageDeducted);
-    document.getElementById('onestop-furusato-ded').textContent = formatYen(Math.max(0, donation - 2000));
+    document.getElementById('onestop-furusato-ded').textContent = formatYen(result.onestop.furusatoDeducted);
     document.getElementById('onestop-wasted').textContent = formatYen(result.onestop.wastedMortgage);
 
     document.getElementById('shinkoku-mortgage-ded').textContent = formatYen(result.shinkoku.mortgageSim.totalDeducted);
-    document.getElementById('shinkoku-furusato-ded').textContent = formatYen(Math.max(0, donation - 2000));
+    document.getElementById('shinkoku-furusato-ded').textContent = formatYen(result.shinkoku.furusatoDeducted);
     document.getElementById('shinkoku-wasted').textContent = formatYen(result.shinkoku.mortgageSim.wastedDeduction);
 
     const alertBox = document.getElementById('comparison-alert');
@@ -520,6 +527,11 @@
     const tbody = document.getElementById('source-table-body');
     if (!tbody) return;
     const isJa = getLang() === 'ja';
+    const isShinkoku = result.furusatoRealImpact && !result.furusatoRealImpact.isOneStop;
+    const furIncomeDed = isShinkoku ? (result.shinkoku.furusatoDeductionFromIncome || 0) : 0;
+    const effectiveTaxable = isShinkoku ? result.shinkoku.newIncomeTaxable : result.incomeTaxableIncome;
+    const effectiveRawIT = isShinkoku ? result.shinkoku.newRawIncomeTax : result.rawIncomeTax;
+    const effectiveResidentCap = result.activeMortgage.residentTaxCap !== undefined ? result.activeMortgage.residentTaxCap : result.baseMortgageSim.residentTaxCap;
 
     // 以清晰的数据模型定义表格各行，避免上百行重复拼接 HTML
     const tableRows = [
@@ -573,27 +585,27 @@
         titleJa: '所得控除の額の合計額',
         tagZh: '③ 控除合计',
         tagJa: '③ 控除合計',
-        value: formatYen(result.incomeTaxDeductionsTotal),
-        descZh: `社保 + 基础控除 (${formatYen(result.basicDed.incomeTax)}) + 保险控除 + 抚养/配偶等`,
-        descJa: `社保＋基礎控除(${formatYen(result.basicDed.incomeTax)})＋保険料控除＋配偶者・扶養控除等`
+        value: formatYen(result.incomeTaxDeductionsTotal + furIncomeDed),
+        descZh: `社保 + 2026基础控除 (${formatYen(result.basicDed.incomeTax)}) + 保险控除` + (furIncomeDed > 0 ? ` + 故乡税寄附金控除 (${formatYen(furIncomeDed)})` : ' + 抚养/配偶等'),
+        descJa: `社保＋2026基礎控除(${formatYen(result.basicDed.incomeTax)})＋保険料控除` + (furIncomeDed > 0 ? `＋寄附金控除(${formatYen(furIncomeDed)})` : '＋配偶者・扶養控除等')
       },
       {
         titleZh: '課税給与所得金額',
         titleJa: '課税給与所得金額',
-        tagZh: '千円未满舍去',
-        tagJa: '千円未満切捨',
-        value: formatYen(result.incomeTaxableIncome),
+        tagZh: isShinkoku && furIncomeDed > 0 ? '確定申告后' : '千円未满舍去',
+        tagJa: isShinkoku && furIncomeDed > 0 ? '確定申告後' : '千円未満切捨',
+        value: formatYen(effectiveTaxable),
         descZh: `计算税率的基准 (边际所得税率: ${result.incomeTaxBracket.label})`,
         descJa: `税額計算の課税標準 (適用限界税率: ${result.incomeTaxBracket.label})`
       },
       {
-        titleZh: '算出所得税額 (减税前)',
+        titleZh: '算出所得税額 (房贷抵扣前)',
         titleJa: '算出所得税額 (住宅控除前)',
         tagZh: '税率速算后',
         tagJa: '税率速算後',
-        value: formatYen(result.rawIncomeTax),
-        descZh: '房贷减税抵扣前的原始所得税',
-        descJa: '住宅借入金等特別控除を差し引く前の所得税額'
+        value: formatYen(effectiveRawIT),
+        descZh: isShinkoku && furIncomeDed > 0 ? '扣除故乡税寄附金控除后的原始所得税' : '房贷减税抵扣前的原始所得税',
+        descJa: isShinkoku && furIncomeDed > 0 ? '寄附金控除反映後の算出所得税額' : '住宅借入金等特別控除を差し引く前の所得税額'
       },
       {
         titleZh: '住宅借入金等特別控除の額',
@@ -623,8 +635,8 @@
         value: `- ${formatYen(result.activeMortgage.residentTaxDeducted)}`,
         valueStyle: 'color:var(--primary);',
         isSubtle: true,
-        descZh: `翌年6月起冲抵 (上限: ${formatYen(result.baseMortgageSim.residentTaxCap)})`,
-        descJa: `翌年6月分住民税より減額 (上限: ${formatYen(result.baseMortgageSim.residentTaxCap)})`
+        descZh: `翌年6月起冲抵 (当前转嫁上限: ${formatYen(effectiveResidentCap)})`,
+        descJa: `翌年6月分住民税より減額 (現在の上限: ${formatYen(effectiveResidentCap)})`
       },
       {
         titleZh: '翌年度 住民税納付年額 (概算)',

@@ -30,8 +30,10 @@
 
       // 年收与社保
       'card_income_title': '💴 额面年收与社保 (給与条件)',
+      'badge_config_loaded': '已载入 config.js',
       'lbl_gross_income': '税前额面年收入 (支払金額)',
       'unit_man': '万円',
+      'unit_man_year': '万円/年',
       'unit_year': '年',
       'lbl_age_40': '年满 40 岁 (介護保険対象)',
       'hint_age_40': '40~64岁加缴约 0.80% 介护保险料',
@@ -135,6 +137,8 @@
       'prog_lbl_it': '所得税直接抵扣：',
       'prog_lbl_rt': '翌年住民税转嫁抵扣：',
       'prog_lbl_waste': '未用尽浪费失效：',
+      'mortgage_res_cap_title': '横滨住民税转嫁法定规则说明：',
+      'mortgage_res_cap_note': '若所得税较低且减税额较大，转入住民税达到上限后多出来的额度将无法退税。',
 
       // One-Stop vs 確定申告 对比
       'card_compare_mode_title': '⚡ 故乡税申告方式对比：One-Stop 特例 vs 確定申告',
@@ -245,8 +249,10 @@
 
       // 給与条件
       'card_income_title': '💴 額面年収と社会保険料 (給与条件)',
+      'badge_config_loaded': 'config.js 読込済',
       'lbl_gross_income': '額面年収 (支払金額)',
       'unit_man': '万円',
+      'unit_man_year': '万円/年',
       'unit_year': '年',
       'lbl_age_40': '40歳以上 (介護保険第2号被保険者)',
       'hint_age_40': '40〜64歳は介護保険料（折半0.80%）が加算されます',
@@ -350,6 +356,8 @@
       'prog_lbl_it': '所得税直接控除：',
       'prog_lbl_rt': '翌年住民税転嫁控除：',
       'prog_lbl_waste': '未消化失効枠：',
+      'mortgage_res_cap_title': '横浜住民税への控除転嫁ルール：',
+      'mortgage_res_cap_note': '所得税が少なく控除枠が大きい場合、住民税の転嫁上限を超過した分は切り捨てとなります。',
 
       // 比較パネル
       'card_compare_mode_title': '⚡ ふるさと納税 申請方式比較：ワンストップ特例 vs 確定申告',

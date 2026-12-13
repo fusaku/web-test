@@ -689,41 +689,57 @@
         }
       }
 
-      // 12. 最终实缴税金
+      // 12. 最终实缴税金 (同步计算 One-Stop 与 確定申告 两种方式的真实故乡税减免额，防止超额虚高)
       const isOneStop = input.preferredMethod === 'onestop';
       const activeMortgage = isOneStop ? {
         incomeTaxDeducted: onestopIncomeTaxDeducted,
         residentTaxDeducted: onestopResidentTaxMortgageDeducted,
         totalDeducted: onestopTotalMortgageDeducted,
-        wastedDeduction: onestopWastedMortgage
+        wastedDeduction: onestopWastedMortgage,
+        residentTaxCap: baseMortgageSim.residentTaxCap
       } : {
         incomeTaxDeducted: shinkokuMortgageSim.incomeTaxDeducted,
         residentTaxDeducted: shinkokuMortgageSim.residentTaxDeducted,
         totalDeducted: shinkokuMortgageSim.totalDeducted,
-        wastedDeduction: shinkokuMortgageSim.wastedDeduction
+        wastedDeduction: shinkokuMortgageSim.wastedDeduction,
+        residentTaxCap: shinkokuMortgageSim.residentTaxCap
       };
+
+      const furusatoSpecialCap = Math.floor(adjustedResidentIncomeLevy * 0.20);
+      const furusatoBase = Math.max(0, Math.min(actualDonation, Math.floor(employmentIncome * 0.30)) - 2000);
+
+      // One-Stop 真实减税计算
+      const onestopBasicPart = Math.floor(furusatoBase * 0.10);
+      const onestopSpecialRate = Math.max(0, 0.90 - incomeTaxBracket.rate * 1.021);
+      const onestopSpecialPart = Math.min(Math.floor(furusatoBase * onestopSpecialRate), furusatoSpecialCap);
+      const onestopExtraPart = Math.floor(onestopSpecialPart * (incomeTaxBracket.rate * 1.021) / (onestopSpecialRate > 0 ? onestopSpecialRate : 1));
+      const onestopFurusatoResidentDed = Math.min(furusatoBase, onestopBasicPart + onestopSpecialPart + onestopExtraPart);
+      const onestopFurusatoDeducted = Math.min(onestopFurusatoResidentDed, Math.max(0, adjustedResidentIncomeLevy - onestopResidentTaxMortgageDeducted));
+
+      // 確定申告 真实减税计算 (基本分10% + 特例分受20%上限 + 所得税减免部分)
+      const shinkokuRate = this.getIncomeTaxRateAndDeduction(shinkokuNewIncomeTaxable).rate;
+      const shinkokuBasicPart = Math.floor(furusatoBase * 0.10);
+      const shinkokuSpecialRate = Math.max(0, 0.90 - shinkokuRate * 1.021);
+      const shinkokuSpecialPart = Math.min(Math.floor(furusatoBase * shinkokuSpecialRate), furusatoSpecialCap);
+      const shinkokuFurusatoResidentPortion = shinkokuBasicPart + shinkokuSpecialPart;
+      const shinkokuBaseITBefore = Math.max(0, rawIncomeTax - baseMortgageSim.incomeTaxDeducted);
+      const shinkokuBaseITAfter = Math.max(0, shinkokuNewRawIncomeTax - shinkokuMortgageSim.incomeTaxDeducted);
+      const shinkokuFurusatoITReduced = Math.max(0, (shinkokuBaseITBefore + Math.floor(shinkokuBaseITBefore * 0.021)) - (shinkokuBaseITAfter + Math.floor(shinkokuBaseITAfter * 0.021)));
+      const shinkokuFurusatoRTReduced = Math.min(shinkokuFurusatoResidentPortion, Math.max(0, adjustedResidentIncomeLevy - shinkokuMortgageSim.residentTaxDeducted));
+      const shinkokuFurusatoDeducted = shinkokuFurusatoITReduced + shinkokuFurusatoRTReduced;
 
       let finalNetIncomeTax = 0;
       let finalReconstructionTax = 0;
       let finalResidentTax = 0;
-      const furusatoSpecialCap = Math.floor(adjustedResidentIncomeLevy * 0.20);
 
       if (isOneStop) {
         const baseIT = Math.max(0, rawIncomeTax - activeMortgage.incomeTaxDeducted);
         finalReconstructionTax = Math.floor(baseIT * 0.021);
         finalNetIncomeTax = baseIT + finalReconstructionTax;
 
-        // One-Stop 住民税控除 = 基本分(10%) + 特例分(受所得割20%上限) + 申告特例控除分(替代所得税部分)
-        const furusatoBase = Math.max(0, Math.min(actualDonation, Math.floor(employmentIncome * 0.30)) - 2000);
-        const basicPart = Math.floor(furusatoBase * 0.10);
-        const specialRate = Math.max(0, 0.90 - incomeTaxBracket.rate * 1.021);
-        const specialPart = Math.min(Math.floor(furusatoBase * specialRate), furusatoSpecialCap);
-        const oneStopExtraPart = Math.floor(specialPart * (incomeTaxBracket.rate * 1.021) / (specialRate > 0 ? specialRate : 1));
-        const furusatoResidentDeduction = Math.min(furusatoBase, basicPart + specialPart + oneStopExtraPart);
-
         const netResidentIncomeLevy = Math.max(
           0,
-          adjustedResidentIncomeLevy - activeMortgage.residentTaxDeducted - furusatoResidentDeduction
+          adjustedResidentIncomeLevy - activeMortgage.residentTaxDeducted - onestopFurusatoResidentDed
         );
         finalResidentTax = netResidentIncomeLevy + residentPerCapitaLevy;
       } else {
@@ -731,17 +747,9 @@
         finalReconstructionTax = Math.floor(baseIT * 0.021);
         finalNetIncomeTax = baseIT + finalReconstructionTax;
 
-        // 確定申告 下住民税控除合計 = 基本分 (10%) + 特例分 (90% - 所得税率 × 1.021，受所得割20%上限)
-        const shinkokuRate = this.getIncomeTaxRateAndDeduction(shinkokuNewIncomeTaxable).rate;
-        const furusatoBase = Math.max(0, Math.min(actualDonation, Math.floor(employmentIncome * 0.30)) - 2000);
-        const basicPart = Math.floor(furusatoBase * 0.10);
-        const specialRate = Math.max(0, 0.90 - shinkokuRate * 1.021);
-        const specialPart = Math.min(Math.floor(furusatoBase * specialRate), furusatoSpecialCap);
-        const furusatoResidentPortion = basicPart + specialPart;
-
         const netResidentIncomeLevy = Math.max(
           0,
-          adjustedResidentIncomeLevy - activeMortgage.residentTaxDeducted - furusatoResidentPortion
+          adjustedResidentIncomeLevy - activeMortgage.residentTaxDeducted - shinkokuFurusatoResidentPortion
         );
         finalResidentTax = netResidentIncomeLevy + residentPerCapitaLevy;
       }
@@ -885,12 +893,17 @@
           mortgageDeducted: onestopTotalMortgageDeducted,
           incomeTaxDeducted: onestopIncomeTaxDeducted,
           residentTaxDeducted: onestopResidentTaxMortgageDeducted,
-          wastedMortgage: onestopWastedMortgage
+          wastedMortgage: onestopWastedMortgage,
+          furusatoDeducted: onestopFurusatoDeducted
         },
         shinkoku: {
           mortgageSim: shinkokuMortgageSim,
           mortgageLossFromShinkoku,
-          safeFurusatoLimitShinkoku
+          safeFurusatoLimitShinkoku,
+          furusatoDeducted: shinkokuFurusatoDeducted,
+          furusatoDeductionFromIncome,
+          newIncomeTaxable: shinkokuNewIncomeTaxable,
+          newRawIncomeTax: shinkokuNewRawIncomeTax
         },
         activeMortgage,
         finalNetIncomeTax,

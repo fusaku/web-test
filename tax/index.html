@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>税金・到手收入计算器 | 神奈川·横滨标准</title>
   <meta name="description" content="专为神奈川县及横滨市正社员打造的年度税金试算与节税推演工具。严格适配协会健保神奈川支部(5.01%)、横滨市个人住民税(10.025%含水源税与横滨绿税)、完整商业保险料控除、住宅借入金等特别控除(住宅ローン減税)及ふるさと納税(故乡税)One-Stop与确定申告联动避坑分析。">
-  <link rel="stylesheet" href="css/style.css?v=20261213_04">
+  <link rel="stylesheet" href="css/style.css?v=20261213_07">
   <script>
     // 独立轻量主题防闪烁预处理 (与房贷模拟器双向同步)
     (function() {
@@ -36,7 +36,7 @@
       }
     };
   </script>
-  <script src="js/i18n.js?v=20261213_06"></script>
+  <script src="js/i18n.js?v=20261213_07"></script>
 </head>
 
 <body>
@@ -104,14 +104,14 @@
     <!-- 主工作区：两列响应式栅格 -->
     <main class="main-grid">
 
-      <!-- 左侧：参数输入控制面板 -->
+      <!-- 左侧：参数输入控制面板 (按使用频率与金额权重由高到低排列) -->
       <aside class="sidebar-panel">
 
         <!-- 1. 年收入与社保设定 -->
         <section class="card">
           <div class="card-title">
             <span class="title-text" data-i18n="card_income_title">💴 额面年收与社保 (給与条件)</span>
-            <span class="label-hint" style="color: var(--primary); font-weight:600;">已载入 config.js</span>
+            <span class="label-hint" style="color: var(--primary); font-weight:600;" data-i18n="badge_config_loaded">已载入 config.js</span>
           </div>
 
           <!-- 年收入输入 -->
@@ -160,7 +160,7 @@
             </div>
             <div id="wrap-manual-si" style="display:none; margin-top:10px;">
               <div class="input-addon-wrap">
-                <input type="number" id="input-manual-si" class="form-input" min="0" max="2000" step="1" value="64">
+                <input type="number" id="input-manual-si" class="form-input" min="0" max="2000" step="any" value="64">
                 <span class="input-addon" data-i18n="unit_man">万円</span>
               </div>
               <p style="font-size:11px; color:var(--text-muted); margin-top:4px;" data-i18n="hint_manual_si">填写源泉征收票上的「社会保険料等の金額」</p>
@@ -168,118 +168,7 @@
           </div>
         </section>
 
-        <!-- 2. 商业保险料与保险控除 (生命保险·地震保险) - 重点专区 -->
-        <section class="card" style="border-left: 4px solid #14b8a6;">
-          <div class="card-title">
-            <span class="title-text" data-i18n="card_insurance_title">🛡️ 商业保险料控除 (新制三项+地震)</span>
-            <span class="kpi-badge badge-green" style="font-size:11px;" data-i18n="badge_insurance_yearend">年末调整真金节税</span>
-          </div>
-          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:12px;" data-i18n-html="desc_insurance">
-            正社员申报商业保费可享受所得税最高 <strong>12万</strong> + 住民税最高 <strong>7万</strong> 控除，有效提高到手现金：
-          </p>
-
-          <!-- ① 一般生命保险 -->
-          <div class="form-group">
-            <label class="form-label" for="input-life-general">
-              <span data-i18n="lbl_ins_general">① 一般生命保险料 (死亡险/学资险)</span>
-              <span class="label-hint" data-i18n="hint_ins_general">年缴8万即拿满控除4万/2.8万</span>
-            </label>
-            <div class="input-addon-wrap">
-              <input type="number" id="input-life-general" class="form-input" min="0" max="100" step="any" value="0">
-              <span class="input-addon">万円/年</span>
-            </div>
-          </div>
-
-          <!-- ② 医疗介护保险 -->
-          <div class="form-group">
-            <label class="form-label" for="input-life-medical">
-              <span data-i18n="lbl_ins_medical">② 医疗介护保险料 (医疗险/癌症/重疾)</span>
-              <span class="label-hint" data-i18n="hint_ins_medical">最高控除所得税4万/住民2.8万</span>
-            </label>
-            <div class="input-addon-wrap">
-              <input type="number" id="input-life-medical" class="form-input" min="0" max="100" step="any" value="15.408">
-              <span class="input-addon">万円/年</span>
-            </div>
-          </div>
-
-          <!-- ③ 个人年金保险 -->
-          <div class="form-group">
-            <label class="form-label" for="input-life-annuity">
-              <span data-i18n="lbl_ins_annuity">③ 个人年金保险料 (商业养老定存年金)</span>
-              <span class="label-hint" data-i18n="hint_ins_annuity">最高控除所得税4万/住民2.8万</span>
-            </label>
-            <div class="input-addon-wrap">
-              <input type="number" id="input-life-annuity" class="form-input" min="0" max="100" step="any" value="0">
-              <span class="input-addon">万円/年</span>
-            </div>
-          </div>
-
-          <!-- ④ 地震保险 -->
-          <div class="form-group">
-            <label class="form-label" for="input-eq-ins">
-              <span data-i18n="lbl_ins_earthquake">④ 地震保险料 (房屋火灾附带地震险)</span>
-              <span class="label-hint" data-i18n="hint_ins_earthquake">所得税最高5万/住民2.5万</span>
-            </label>
-            <div class="input-addon-wrap">
-              <input type="number" id="input-eq-ins" class="form-input" min="0" max="20" step="any" value="4.625">
-              <span class="input-addon">万円/年</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- 3. 配偶与抚养家庭、iDeCo -->
-        <section class="card">
-          <div class="card-title">
-            <span class="title-text" data-i18n="card_dependents_title">👨‍👩‍👧 配偶与抚养亲属 (人的控除)</span>
-          </div>
-
-          <!-- 配偶者控除 -->
-          <div class="form-group">
-            <label class="form-label" for="select-spouse" data-i18n="lbl_spouse_status">配偶者状况</label>
-            <select id="select-spouse" class="form-select">
-              <option value="none" data-i18n="spouse_opt_none">独身 / 无配偶</option>
-              <option value="dependent" data-i18n="spouse_opt_dep">配偶专职主妇(夫) / 年收≤150万 (控除满额38万)</option>
-              <option value="part_time" data-i18n="spouse_opt_part">配偶兼职年收 150~201万 (享部分控除)</option>
-              <option value="independent" data-i18n="spouse_opt_indep">配偶共计纳税 / 年收>201.6万 (无控除)</option>
-            </select>
-          </div>
-
-          <!-- 抚养亲属 (16岁以上) -->
-          <div class="form-group">
-            <label class="form-label">
-              <span data-i18n="lbl_dependents">抚养亲属人数</span>
-              <span class="label-hint" data-i18n="hint_dependents">16岁以下由儿童手当覆盖不计</span>
-            </label>
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-              <div>
-                <span style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px;" data-i18n="lbl_dep_1618">一般抚养(16~18岁)</span>
-                <input type="number" id="input-dep-1618" class="form-input" min="0" max="10" value="0">
-              </div>
-              <div>
-                <span style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px;" data-i18n="lbl_dep_1922">特定抚养(19~22岁)</span>
-                <input type="number" id="input-dep-1922" class="form-input" min="0" max="10" value="0">
-              </div>
-            </div>
-            <div style="margin-top:10px;">
-              <span style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px;" data-i18n="lbl_dep_elder">老人抚养(70岁以上同居)</span>
-              <input type="number" id="input-dep-elder" class="form-input" min="0" max="10" value="0">
-            </div>
-          </div>
-
-          <!-- iDeCo -->
-          <div class="form-group" style="margin-top:14px; border-top:1px dashed var(--border-color); padding-top:12px;">
-            <label class="form-label" for="input-ideco">
-              <span data-i18n="lbl_ideco">iDeCo / 确定拠出年金 年缴额</span>
-              <span class="label-hint" data-i18n="hint_ideco">全额所得控除</span>
-            </label>
-            <div class="input-addon-wrap">
-              <input type="number" id="input-ideco" class="form-input" min="0" max="100" step="0.1" value="0">
-              <span class="input-addon">万円/年</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- 4. 住宅借入金等特別控除 (住宅ローン減税) -->
+        <!-- 2. 住宅借入金等特別控除 (住宅ローン減税 · 最大额减税项) -->
         <section class="card" style="border-left: 4px solid var(--success);">
           <div class="card-title">
             <span class="title-text" data-i18n="card_mortgage_title">🏠 住宅借入金等特別控除 (房贷减税)</span>
@@ -381,7 +270,7 @@
           </div>
         </section>
 
-        <!-- 5. ふるさと納税 (故乡税) 设定 -->
+        <!-- 3. ふるさと納税 (故乡税) 购买规划 -->
         <section class="card" style="border-left: 4px solid var(--accent);">
           <div class="card-title">
             <span class="title-text" data-i18n="card_furusato_title">🎁 ふるさと納税 购买规划</span>
@@ -394,18 +283,18 @@
             </label>
             <div style="display:flex; flex-direction:column; gap:8px; font-size:13px; color:var(--text-secondary); margin-top:4px;">
               <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
-                <input type="radio" name="furusato-method" value="onestop" checked style="margin-top:3px;">
+                <input type="radio" name="furusato-method" value="shinkoku" checked style="margin-top:3px;">
                 <div>
-                  <strong style="color:var(--text-primary);" data-i18n="furusato_onestop_title">ワンストップ特例 (One-Stop特例) · 推荐</strong>
-                  <p style="font-size:11px; color:var(--text-muted);" data-i18n="furusato_onestop_desc">自治体≤5个，冲抵翌年横滨住民税，100%保全所得税房贷减税</p>
+                  <strong style="color:var(--text-primary);" data-i18n="furusato_shinkoku_title">確定申告 (买房第1年必须申告)</strong>
+                  <p style="font-size:11px; color:var(--text-muted);" data-i18n="furusato_shinkoku_desc">冲减所得税，可能导致房贷减税被挤入住民税受9.75万上限卡死</p>
                 </div>
               </label>
 
               <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
-                <input type="radio" name="furusato-method" value="shinkoku" style="margin-top:3px;">
+                <input type="radio" name="furusato-method" value="onestop" style="margin-top:3px;">
                 <div>
-                  <strong style="color:var(--text-primary);" data-i18n="furusato_shinkoku_title">確定申告 (买房第1年必须申告)</strong>
-                  <p style="font-size:11px; color:var(--text-muted);" data-i18n="furusato_shinkoku_desc">冲减所得税，可能导致房贷减税被挤入住民税受9.75万上限卡死</p>
+                  <strong style="color:var(--text-primary);" data-i18n="furusato_onestop_title">ワンストップ特例 (One-Stop特例) · 第2年起推荐</strong>
+                  <p style="font-size:11px; color:var(--text-muted);" data-i18n="furusato_onestop_desc">自治体≤5个，冲抵翌年横滨住民税，100%保全所得税房贷减税</p>
                 </div>
               </label>
             </div>
@@ -419,21 +308,142 @@
               </button>
             </label>
             <div class="input-addon-wrap">
-              <input type="number" id="input-furusato-planned" class="form-input" min="0" max="200" step="0.5" value="0">
+              <input type="number" id="input-furusato-planned" class="form-input" min="0" max="200" step="any" value="0">
               <span class="input-addon" data-i18n="unit_man">万円</span>
             </div>
             <p style="font-size:11px; color:var(--text-muted); margin-top:4px;" data-i18n="hint_furusato_zero">输入 0 则默认按系统测算的上限额计算</p>
           </div>
         </section>
 
+        <!-- 4. 商业保险料与保险控除 (已按2026年证明书预填) -->
+        <section class="card" style="border-left: 4px solid #14b8a6;">
+          <div class="card-title">
+            <span class="title-text" data-i18n="card_insurance_title">🛡️ 商业保险料控除 (新制三项+地震)</span>
+            <span class="kpi-badge badge-green" style="font-size:11px;" data-i18n="badge_insurance_yearend">年末调整真金节税</span>
+          </div>
+          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:12px;" data-i18n-html="desc_insurance">
+            正社员申报商业保费可享受所得税最高 <strong>12万</strong> + 住民税最高 <strong>7万</strong> 控除，有效提高到手现金：
+          </p>
+
+          <!-- ① 一般生命保险 -->
+          <div class="form-group">
+            <label class="form-label" for="input-life-general">
+              <span data-i18n="lbl_ins_general">① 一般生命保险料 (死亡险/学资险)</span>
+              <span class="label-hint" data-i18n="hint_ins_general">年缴8万即拿满控除4万/2.8万</span>
+            </label>
+            <div class="input-addon-wrap">
+              <input type="number" id="input-life-general" class="form-input" min="0" max="100" step="any" value="0">
+              <span class="input-addon" data-i18n="unit_man_year">万円/年</span>
+            </div>
+          </div>
+
+          <!-- ② 医疗介护保险 -->
+          <div class="form-group">
+            <label class="form-label" for="input-life-medical">
+              <span data-i18n="lbl_ins_medical">② 医疗介护保险料 (医疗险/癌症/重疾)</span>
+              <span class="label-hint" data-i18n="hint_ins_medical">最高控除所得税4万/住民2.8万</span>
+            </label>
+            <div class="input-addon-wrap">
+              <input type="number" id="input-life-medical" class="form-input" min="0" max="100" step="any" value="15.408">
+              <span class="input-addon" data-i18n="unit_man_year">万円/年</span>
+            </div>
+          </div>
+
+          <!-- ③ 个人年金保险 -->
+          <div class="form-group">
+            <label class="form-label" for="input-life-annuity">
+              <span data-i18n="lbl_ins_annuity">③ 个人年金保险料 (商业养老定存年金)</span>
+              <span class="label-hint" data-i18n="hint_ins_annuity">最高控除所得税4万/住民2.8万</span>
+            </label>
+            <div class="input-addon-wrap">
+              <input type="number" id="input-life-annuity" class="form-input" min="0" max="100" step="any" value="0">
+              <span class="input-addon" data-i18n="unit_man_year">万円/年</span>
+            </div>
+          </div>
+
+          <!-- ④ 地震保险 -->
+          <div class="form-group">
+            <label class="form-label" for="input-eq-ins">
+              <span data-i18n="lbl_ins_earthquake">④ 地震保险料 (房屋火灾附带地震险)</span>
+              <span class="label-hint" data-i18n="hint_ins_earthquake">所得税最高5万/住民2.5万</span>
+            </label>
+            <div class="input-addon-wrap">
+              <input type="number" id="input-eq-ins" class="form-input" min="0" max="20" step="any" value="4.625">
+              <span class="input-addon" data-i18n="unit_man_year">万円/年</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. 配偶与抚养家庭、iDeCo (低频变动项) -->
+        <section class="card">
+          <div class="card-title">
+            <span class="title-text" data-i18n="card_dependents_title">👨‍👩‍👧 配偶与抚养亲属 (人的控除)</span>
+          </div>
+
+          <!-- 配偶者控除 -->
+          <div class="form-group">
+            <label class="form-label" for="select-spouse" data-i18n="lbl_spouse_status">配偶者状况</label>
+            <select id="select-spouse" class="form-select">
+              <option value="none" data-i18n="spouse_opt_none">独身 / 无配偶</option>
+              <option value="dependent" data-i18n="spouse_opt_dep">配偶专职主妇(夫) / 年收≤150万 (控除满额38万)</option>
+              <option value="part_time" data-i18n="spouse_opt_part">配偶兼职年收 150~201万 (享部分控除)</option>
+              <option value="independent" data-i18n="spouse_opt_indep">配偶共计纳税 / 年收>201.6万 (无控除)</option>
+            </select>
+          </div>
+
+          <!-- 抚养亲属 (16岁以上) -->
+          <div class="form-group">
+            <label class="form-label">
+              <span data-i18n="lbl_dependents">抚养亲属人数</span>
+              <span class="label-hint" data-i18n="hint_dependents">16岁以下由儿童手当覆盖不计</span>
+            </label>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+              <div>
+                <span style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px;" data-i18n="lbl_dep_1618">一般抚养(16~18岁)</span>
+                <input type="number" id="input-dep-1618" class="form-input" min="0" max="10" value="0">
+              </div>
+              <div>
+                <span style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px;" data-i18n="lbl_dep_1922">特定抚养(19~22岁)</span>
+                <input type="number" id="input-dep-1922" class="form-input" min="0" max="10" value="0">
+              </div>
+            </div>
+            <div style="margin-top:10px;">
+              <span style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px;" data-i18n="lbl_dep_elder">老人抚养(70岁以上同居)</span>
+              <input type="number" id="input-dep-elder" class="form-input" min="0" max="10" value="0">
+            </div>
+          </div>
+
+          <!-- iDeCo -->
+          <div class="form-group" style="margin-top:14px; border-top:1px dashed var(--border-color); padding-top:12px;">
+            <label class="form-label" for="input-ideco">
+              <span data-i18n="lbl_ideco">iDeCo / 确定拠出年金 年缴额</span>
+              <span class="label-hint" data-i18n="hint_ideco">全额所得控除</span>
+            </label>
+            <div class="input-addon-wrap">
+              <input type="number" id="input-ideco" class="form-input" min="0" max="100" step="0.1" value="0">
+              <span class="input-addon" data-i18n="unit_man_year">万円/年</span>
+            </div>
+          </div>
+        </section>
+
       </aside>
 
-      <!-- 右侧：计算结果展示与推演看板 -->
+      <!-- 右侧：计算结果展示与推演看板 (按决策优先级由高到低排列) -->
       <div class="content-panel">
 
-        <!-- 4大核心 KPI 汇总看板 -->
+        <!-- 【优先级 1】4大核心 KPI 汇总看板 (2×2 方阵：先看手取り、房贷减税、故乡税建议、税费总计) -->
         <section class="kpi-grid">
-          <!-- KPI 1: 住房减税 -->
+          <!-- KPI 1: 实到手年收入 (最核心结果) -->
+          <div class="kpi-card highlight-takehome">
+            <div class="kpi-header">
+              <span class="kpi-title" data-i18n="kpi_takehome_title">💴 实到手年收入 (手取り)</span>
+              <span class="kpi-badge badge-blue" data-i18n="kpi_badge_takehome_sub">税后可支配现金</span>
+            </div>
+            <div id="kpi-takehome-val" class="kpi-value">¥0</div>
+            <div id="kpi-takehome-sub" class="kpi-sub">计算中...</div>
+          </div>
+
+          <!-- KPI 2: 住房减税 -->
           <div class="kpi-card highlight-mortgage">
             <div class="kpi-header">
               <span class="kpi-title" data-i18n="kpi_mortgage_title">🏠 房贷减税实际减免</span>
@@ -443,7 +453,7 @@
             <div id="kpi-mortgage-sub" class="kpi-sub">计算中...</div>
           </div>
 
-          <!-- KPI 2: 故乡税上限 -->
+          <!-- KPI 3: 故乡税上限/建议额 -->
           <div class="kpi-card highlight-furusato">
             <div class="kpi-header">
               <span class="kpi-title" data-i18n="kpi_furusato_title">🎁 故乡税最佳上限额</span>
@@ -451,16 +461,6 @@
             </div>
             <div id="kpi-furusato-val" class="kpi-value">¥0</div>
             <div id="kpi-furusato-sub" class="kpi-sub">计算中...</div>
-          </div>
-
-          <!-- KPI 3: 手到手年收入 -->
-          <div class="kpi-card highlight-takehome">
-            <div class="kpi-header">
-              <span class="kpi-title" data-i18n="kpi_takehome_title">💴 实到手年收入 (手取り)</span>
-              <span class="kpi-badge badge-blue" data-i18n="kpi_badge_takehome_sub">税后可支配现金</span>
-            </div>
-            <div id="kpi-takehome-val" class="kpi-value">¥0</div>
-            <div id="kpi-takehome-sub" class="kpi-sub">计算中...</div>
           </div>
 
           <!-- KPI 4: 社保与税金总计 -->
@@ -474,45 +474,102 @@
           </div>
         </section>
 
-        <!-- 🛡️ 商业保险控除节税收益看板 (新增) -->
-        <section class="card" id="insurance-summary-box" style="border: 1px solid rgba(20, 184, 166, 0.4); background: linear-gradient(to bottom right, var(--bg-surface), rgba(20, 184, 166, 0.04));">
+        <!-- 【优先级 2】ふるさと納税 购买计划与真实经济收益测算 (直接决定年底买多少) -->
+        <section class="card">
           <div class="card-title">
-            <span class="title-text" data-i18n="box_ins_savings_title">🛡️ 商业保险料控除节税收益分析 (年末调整退税)</span>
-            <span class="kpi-badge badge-green" id="ins-total-saved-val">+¥0</span>
+            <span class="title-text" data-i18n="card_furusato_plan_title">🎁 故乡税购买计划与经济实惠测算</span>
           </div>
 
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-top:8px;">
-            <div style="background:var(--bg-subtle); padding:10px 14px; border-radius:var(--radius-md);">
-              <span style="font-size:11px; color:var(--text-muted); display:block;" data-i18n="ins_life_it_lbl">生命保险 所得税控除额</span>
-              <strong id="ins-life-it-ded" style="font-size:16px; color:var(--text-primary);">¥0</strong>
-              <span style="font-size:11px; color:var(--text-muted);" data-i18n="max_12man"> (最高12万円)</span>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-top:8px;">
+            <div style="background:var(--bg-subtle); padding:12px 14px; border-radius:var(--radius-md);">
+              <span style="font-size:12px; color:var(--text-muted); display:block;" data-i18n="lbl_plan_donation">计划寄附金额</span>
+              <strong id="plan-donation-display" style="font-size:18px; color:var(--text-primary);">¥0</strong>
             </div>
 
-            <div style="background:var(--bg-subtle); padding:10px 14px; border-radius:var(--radius-md);">
-              <span style="font-size:11px; color:var(--text-muted); display:block;" data-i18n="ins_life_rt_lbl">生命保险 横滨住民税控除额</span>
-              <strong id="ins-life-rt-ded" style="font-size:16px; color:var(--text-primary);">¥0</strong>
-              <span style="font-size:11px; color:var(--text-muted);" data-i18n="max_7man"> (最高7万円)</span>
+            <div style="background:var(--bg-subtle); padding:12px 14px; border-radius:var(--radius-md);">
+              <span style="font-size:12px; color:var(--text-muted); display:block;" data-i18n="lbl_plan_self_burden">个人实际出资</span>
+              <strong id="plan-self-burden" style="font-size:18px; color:var(--warning);">¥2,000</strong>
             </div>
 
-            <div style="background:var(--bg-subtle); padding:10px 14px; border-radius:var(--radius-md);">
-              <span style="font-size:11px; color:var(--text-muted); display:block;" data-i18n="ins_eq_it_lbl">地震保险 所得税控除额</span>
-              <strong id="ins-eq-it-ded" style="font-size:16px; color:var(--text-primary);">¥0</strong>
-              <span style="font-size:11px; color:var(--text-muted);" data-i18n="max_5man"> (最高5万円)</span>
+            <div style="background:var(--bg-subtle); padding:12px 14px; border-radius:var(--radius-md);">
+              <span style="font-size:12px; color:var(--text-muted); display:block;" data-i18n="lbl_plan_tax_cut">抵扣所得税/住民税</span>
+              <strong id="plan-tax-deduction" style="font-size:18px; color:var(--success);">¥0</strong>
             </div>
 
-            <div style="background:var(--bg-subtle); padding:10px 14px; border-radius:var(--radius-md);">
-              <span style="font-size:11px; color:var(--text-muted); display:block;" data-i18n="ins_eq_rt_lbl">地震保险 横滨住民税控除额</span>
-              <strong id="ins-eq-rt-ded" style="font-size:16px; color:var(--text-primary);">¥0</strong>
-              <span style="font-size:11px; color:var(--text-muted);" data-i18n="max_25man"> (最高2.5万円)</span>
+            <div style="background:var(--bg-subtle); padding:12px 14px; border-radius:var(--radius-md);">
+              <span style="font-size:12px; color:var(--text-muted); display:block;" data-i18n="lbl_plan_gift">返礼品估算价值 (30%)</span>
+              <strong id="plan-gift-val" style="font-size:18px; color:var(--accent);">¥0</strong>
             </div>
-          </div>
 
-          <div id="ins-total-saved-sub" style="font-size:12px; color:var(--text-secondary); margin-top:10px; line-height:1.5;">
-            计算中...
+            <div style="background:var(--bg-subtle); padding:12px 14px; border-radius:var(--radius-md);">
+              <span style="font-size:12px; color:var(--text-muted); display:block;" data-i18n="lbl_plan_net_gain">综合节税净收益</span>
+              <strong id="plan-net-profit" style="font-size:18px; color:var(--primary); font-weight:800;">+¥0</strong>
+            </div>
           </div>
         </section>
 
-        <!-- 1. 住宅借入金等特別控除 深度减免剖析卡片 -->
+        <!-- 【优先级 3】One-Stop 特例 vs 確定申告 买房第1年避坑对比 -->
+        <section class="card">
+          <div class="card-title">
+            <span class="title-text" data-i18n="card_compare_mode_title">⚡ 故乡税申告方式对比：One-Stop 特例 vs 確定申告</span>
+          </div>
+
+          <p style="font-size:13px; color:var(--text-secondary);" data-i18n-html="compare_mode_desc">
+            当同时拥有<strong>房贷减税</strong>与<strong>故乡税</strong>时，申报方式会直接影响所得税基数，进而影响房贷减税是否能被充分抵扣：
+          </p>
+
+          <div class="comparison-grid">
+            <div class="method-card" id="card-method-shinkoku">
+              <span class="method-badge badge-amber" data-i18n="badge_shinkoku_req">买房第1年必须办理</span>
+              <div class="method-title">確定申告 (Kakutei Shinkoku)</div>
+              <div class="method-desc" data-i18n="desc_shinkoku">
+                故乡税走所得税寄附金控除，先扣减所得税所得，导致算出所得税下降，房贷减税可能被溢出挤压。
+              </div>
+              <div class="method-stats">
+                <div class="method-row">
+                  <span data-i18n="row_lbl_mort_got">房贷减税实际到手：</span>
+                  <strong id="shinkoku-mortgage-ded">¥0</strong>
+                </div>
+                <div class="method-row">
+                  <span data-i18n="row_lbl_fur_got">故乡税实际减免税额：</span>
+                  <strong id="shinkoku-furusato-ded">¥0</strong>
+                </div>
+                <div class="method-row bold">
+                  <span data-i18n="row_lbl_mort_waste">房贷减税浪费失效额：</span>
+                  <strong id="shinkoku-wasted">¥0</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="method-card recommended" id="card-method-onestop">
+              <span class="method-badge badge-green" data-i18n="badge_onestop_rec">推荐 (买房第2年起)</span>
+              <div class="method-title">ワンストップ特例 (One-Stop)</div>
+              <div class="method-desc" data-i18n="desc_onestop">
+                适合自治体不超过5个的正社员。故乡税扣减全部在翌年横滨住民税中体现，完全不干扰所得税。
+              </div>
+              <div class="method-stats">
+                <div class="method-row">
+                  <span data-i18n="row_lbl_mort_got">房贷减税实际到手：</span>
+                  <strong id="onestop-mortgage-ded" style="color:var(--success);">¥0</strong>
+                </div>
+                <div class="method-row">
+                  <span data-i18n="row_lbl_fur_got">故乡税实际减免税额：</span>
+                  <strong id="onestop-furusato-ded">¥0</strong>
+                </div>
+                <div class="method-row bold">
+                  <span data-i18n="row_lbl_mort_waste">房贷减税浪费失效额：</span>
+                  <strong id="onestop-wasted">¥0</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="comparison-alert" class="alert-box alert-success">
+            <!-- 动态避坑提示 -->
+          </div>
+        </section>
+
+        <!-- 【优先级 4】住宅借入金等特別控除 抵扣进度与结构拆解 -->
         <section class="card" id="card-mortgage-breakdown">
           <div class="card-title">
             <span class="title-text" data-i18n="card_mortgage_flow_title">🏡 住宅ローン減税 抵扣进度与结构分析</span>
@@ -549,110 +606,15 @@
             <div class="alert-box alert-info" style="margin-top:14px;">
               <span class="alert-icon">ℹ️</span>
               <div>
-                <strong>横滨住民税转嫁法定规则说明：</strong><br>
+                <strong data-i18n="mortgage_res_cap_title">横滨住民税转嫁法定规则说明：</strong><br>
                 <span id="mortgage-res-cap-text">2022年起入居上限为前年所得税课税所得的5%或最高97,500円/年。</span><br>
-                若所得税很低且减税额很大，转入住民税达到上限后多出来的额度将无法退税。
+                <span data-i18n="mortgage_res_cap_note">若所得税较低且减税额较大，转入住民税达到上限后多出来的额度将无法退税。</span>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- 2. One-Stop 特例 vs 確定申告 深度联动对比 -->
-        <section class="card">
-          <div class="card-title">
-            <span class="title-text" data-i18n="card_compare_mode_title">⚡ 故乡税申告方式对比：One-Stop 特例 vs 確定申告</span>
-          </div>
-
-          <p style="font-size:13px; color:var(--text-secondary);" data-i18n-html="compare_mode_desc">
-            当同时拥有<strong>房贷减税</strong>与<strong>故乡税</strong>时，申报方式会直接影响所得税基数，进而影响房贷减税是否能被充分抵扣：
-          </p>
-
-          <div class="comparison-grid">
-            <div class="method-card recommended">
-              <span class="method-badge badge-green" data-i18n="badge_onestop_rec">推荐 (买房第2年起)</span>
-              <div class="method-title">ワンストップ特例 (One-Stop)</div>
-              <div class="method-desc" data-i18n="desc_onestop">
-                适合自治体不超过5个的正社员。故乡税扣减全部在翌年横滨住民税中体现，完全不干扰所得税。
-              </div>
-              <div class="method-stats">
-                <div class="method-row">
-                  <span data-i18n="row_lbl_mort_got">房贷减税实际到手：</span>
-                  <strong id="onestop-mortgage-ded" style="color:var(--success);">¥0</strong>
-                </div>
-                <div class="method-row">
-                  <span data-i18n="row_lbl_fur_got">故乡税实际减免税额：</span>
-                  <strong id="onestop-furusato-ded">¥0</strong>
-                </div>
-                <div class="method-row bold">
-                  <span data-i18n="row_lbl_mort_waste">房贷减税浪费失效额：</span>
-                  <strong id="onestop-wasted">¥0</strong>
-                </div>
-              </div>
-            </div>
-
-            <div class="method-card">
-              <span class="method-badge badge-amber" data-i18n="badge_shinkoku_req">买房第1年必须办理</span>
-              <div class="method-title">確定申告 (Kakutei Shinkoku)</div>
-              <div class="method-desc" data-i18n="desc_shinkoku">
-                故乡税走所得税寄附金控除，先扣减所得税所得，导致算出所得税下降，房贷减税可能被溢出挤压。
-              </div>
-              <div class="method-stats">
-                <div class="method-row">
-                  <span data-i18n="row_lbl_mort_got">房贷减税实际到手：</span>
-                  <strong id="shinkoku-mortgage-ded">¥0</strong>
-                </div>
-                <div class="method-row">
-                  <span data-i18n="row_lbl_fur_got">故乡税实际减免税额：</span>
-                  <strong id="shinkoku-furusato-ded">¥0</strong>
-                </div>
-                <div class="method-row bold">
-                  <span data-i18n="row_lbl_mort_waste">房贷减税浪费失效额：</span>
-                  <strong id="shinkoku-wasted">¥0</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div id="comparison-alert" class="alert-box alert-success">
-            <!-- 动态避坑提示 -->
-          </div>
-        </section>
-
-        <!-- 3. ふるさと納税 购买计划收益模拟器 -->
-        <section class="card">
-          <div class="card-title">
-            <span class="title-text" data-i18n="card_furusato_plan_title">🎁 故乡税购买计划与经济实惠测算</span>
-          </div>
-
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-top:8px;">
-            <div style="background:var(--bg-subtle); padding:12px 14px; border-radius:var(--radius-md);">
-              <span style="font-size:12px; color:var(--text-muted); display:block;" data-i18n="lbl_plan_donation">计划寄附金额</span>
-              <strong id="plan-donation-display" style="font-size:18px; color:var(--text-primary);">¥0</strong>
-            </div>
-
-            <div style="background:var(--bg-subtle); padding:12px 14px; border-radius:var(--radius-md);">
-              <span style="font-size:12px; color:var(--text-muted); display:block;" data-i18n="lbl_plan_self_burden">个人实际出资</span>
-              <strong id="plan-self-burden" style="font-size:18px; color:var(--warning);">¥2,000</strong>
-            </div>
-
-            <div style="background:var(--bg-subtle); padding:12px 14px; border-radius:var(--radius-md);">
-              <span style="font-size:12px; color:var(--text-muted); display:block;" data-i18n="lbl_plan_tax_cut">抵扣所得税/住民税</span>
-              <strong id="plan-tax-deduction" style="font-size:18px; color:var(--success);">¥0</strong>
-            </div>
-
-            <div style="background:var(--bg-subtle); padding:12px 14px; border-radius:var(--radius-md);">
-              <span style="font-size:12px; color:var(--text-muted); display:block;" data-i18n="lbl_plan_gift">返礼品估算价值 (30%)</span>
-              <strong id="plan-gift-val" style="font-size:18px; color:var(--accent);">¥0</strong>
-            </div>
-
-            <div style="background:var(--bg-subtle); padding:12px 14px; border-radius:var(--radius-md);">
-              <span style="font-size:12px; color:var(--text-muted); display:block;" data-i18n="lbl_plan_net_gain">综合节税净收益</span>
-              <strong id="plan-net-profit" style="font-size:18px; color:var(--primary); font-weight:800;">+¥0</strong>
-            </div>
-          </div>
-        </section>
-
-        <!-- 4. 数据图表可视化 -->
+        <!-- 【优先级 5】数据图表可视化 -->
         <section class="card">
           <div class="card-title">
             <span class="title-text" data-i18n="card_charts_title">📊 数据可视化：税费构成与减税对比</span>
@@ -679,7 +641,45 @@
           </div>
         </section>
 
-        <!-- 5. 日本源泉徴収票（税单）字段对照表 -->
+        <!-- 【优先级 6】商业保险控除节税收益分析 (辅助控除明细) -->
+        <section class="card" id="insurance-summary-box" style="border: 1px solid rgba(20, 184, 166, 0.4); background: linear-gradient(to bottom right, var(--bg-surface), rgba(20, 184, 166, 0.04));">
+          <div class="card-title">
+            <span class="title-text" data-i18n="box_ins_savings_title">🛡️ 商业保险料控除节税收益分析 (年末调整退税)</span>
+            <span class="kpi-badge badge-green" id="ins-total-saved-val">+¥0</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:12px; margin-top:8px;">
+            <div style="background:var(--bg-subtle); padding:10px 14px; border-radius:var(--radius-md);">
+              <span style="font-size:11px; color:var(--text-muted); display:block;" data-i18n="ins_life_it_lbl">生命保险 所得税控除额</span>
+              <strong id="ins-life-it-ded" style="font-size:16px; color:var(--text-primary);">¥0</strong>
+              <span style="font-size:11px; color:var(--text-muted);" data-i18n="max_12man"> (最高12万円)</span>
+            </div>
+
+            <div style="background:var(--bg-subtle); padding:10px 14px; border-radius:var(--radius-md);">
+              <span style="font-size:11px; color:var(--text-muted); display:block;" data-i18n="ins_life_rt_lbl">生命保险 横滨住民税控除额</span>
+              <strong id="ins-life-rt-ded" style="font-size:16px; color:var(--text-primary);">¥0</strong>
+              <span style="font-size:11px; color:var(--text-muted);" data-i18n="max_7man"> (最高7万円)</span>
+            </div>
+
+            <div style="background:var(--bg-subtle); padding:10px 14px; border-radius:var(--radius-md);">
+              <span style="font-size:11px; color:var(--text-muted); display:block;" data-i18n="ins_eq_it_lbl">地震保险 所得税控除额</span>
+              <strong id="ins-eq-it-ded" style="font-size:16px; color:var(--text-primary);">¥0</strong>
+              <span style="font-size:11px; color:var(--text-muted);" data-i18n="max_5man"> (最高5万円)</span>
+            </div>
+
+            <div style="background:var(--bg-subtle); padding:10px 14px; border-radius:var(--radius-md);">
+              <span style="font-size:11px; color:var(--text-muted); display:block;" data-i18n="ins_eq_rt_lbl">地震保险 横滨住民税控除额</span>
+              <strong id="ins-eq-rt-ded" style="font-size:16px; color:var(--text-primary);">¥0</strong>
+              <span style="font-size:11px; color:var(--text-muted);" data-i18n="max_25man"> (最高2.5万円)</span>
+            </div>
+          </div>
+
+          <div id="ins-total-saved-sub" style="font-size:12px; color:var(--text-secondary); margin-top:10px; line-height:1.5;">
+            计算中...
+          </div>
+        </section>
+
+        <!-- 【优先级 7】日本源泉徴収票（税单）字段对照表 & 报表导出 -->
         <section class="card">
           <div class="card-title">
             <span class="title-text" data-i18n="card_ticket_title">📄 源泉徴収票（日本年末调整税单）字段对照表</span>
@@ -733,9 +733,9 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <!-- 引入用户配置、税金引擎与应用控制器 -->
-  <script src="config.js?v=20261213_06"></script>
-  <script src="js/tax-engine.js?v=20261213_06"></script>
-  <script src="js/app.js?v=20261213_06"></script>
+  <script src="config.js?v=20261213_07"></script>
+  <script src="js/tax-engine.js?v=20261213_07"></script>
+  <script src="js/app.js?v=20261213_07"></script>
 
 </body>
 
