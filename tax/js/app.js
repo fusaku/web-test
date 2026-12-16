@@ -292,18 +292,19 @@
           elFurusatoSub.innerHTML = t('kpi_furusato_sub_no_buy_tpl').replace('{base}', formatYen(result.baseFurusatoLimit));
         }
       } else {
-        // 零挤压上限为 ¥0，但买满综合算上30%返礼品依然净赚：明示「不挤房贷=¥0」与「净赚最多=optimal」
+        // 零挤压上限为 ¥0，但买满综合算上30%返礼品依然净赚：主数字即最划算净赚额，文案直白无歧义
+        const netStr = (opt.netProfit >= 0 ? '+' : '-') + formatYen(Math.abs(opt.netProfit));
         if (elFurusatoVal) elFurusatoVal.textContent = formatYen(opt.donation);
         if (elFurusatoBadge) {
           elFurusatoBadge.className = 'kpi-badge badge-amber';
-          elFurusatoBadge.textContent = t('kpi_furusato_badge_loss').replace('{burden}', formatYen(opt.realSelfBurden));
+          elFurusatoBadge.textContent = t('kpi_furusato_badge_loss')
+            .replace('{net}', netStr)
+            .replace('{burden}', formatYen(opt.realSelfBurden));
         }
         if (elFurusatoSub) {
-          const netStr = (opt.netProfit >= 0 ? '+' : '-') + formatYen(Math.abs(opt.netProfit));
           elFurusatoSub.innerHTML = t('kpi_furusato_sub_loss_tpl')
-            .replace('{opt}', formatYen(opt.donation))
-            .replace('{gift}', formatYen(opt.giftVal))
-            .replace('{net}', netStr);
+            .replace('{loss}', formatYen(opt.mortgageLoss))
+            .replace('{gift}', formatYen(opt.giftVal));
         }
       }
     } else {
