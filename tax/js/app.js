@@ -266,24 +266,35 @@
     if (hasShinkokuSqueeze) {
       if (elFurusatoTitle) elFurusatoTitle.textContent = t('kpi_furusato_title_shinkoku');
       const opt = fi.optimalShinkoku;
+      const optNetStr = (opt.netProfit >= 0 ? '+' : '-') + formatYen(Math.abs(opt.netProfit));
+      const dualValHtml = `
+        <div style="display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; line-height:1.25;">
+          <div>
+            <span style="display:block; font-size:11px; font-weight:600; color:var(--text-muted); margin-bottom:2px;">${t('kpi_furusato_lbl_zero')}</span>
+            <span style="color:${fi.zeroLossLimitShinkoku > 0 ? 'var(--success)' : 'var(--warning)'};">${formatYen(fi.zeroLossLimitShinkoku)}</span>
+          </div>
+          <div style="width:1px; height:28px; background:var(--border-color); align-self:center;"></div>
+          <div>
+            <span style="display:block; font-size:11px; font-weight:600; color:var(--text-muted); margin-bottom:2px;">${t('kpi_furusato_lbl_opt')}</span>
+            <span style="color:var(--primary);">${formatYen(opt.donation)}</span>
+          </div>
+        </div>
+      `;
+      if (elFurusatoVal) elFurusatoVal.innerHTML = dualValHtml;
+
       if (fi.zeroLossLimitShinkoku > 0) {
-        // 存在「完全不挤房贷」的安全区间：主数字直接给最稳的零挤压上限
-        if (elFurusatoVal) elFurusatoVal.textContent = formatYen(fi.zeroLossLimitShinkoku);
         if (elFurusatoBadge) {
           elFurusatoBadge.className = 'kpi-badge badge-green';
           elFurusatoBadge.textContent = t('kpi_furusato_badge_zero_loss');
         }
         if (elFurusatoSub) {
-          const optNetStr = (opt.netProfit >= 0 ? '+' : '-') + formatYen(Math.abs(opt.netProfit));
           elFurusatoSub.innerHTML = t('kpi_furusato_sub_zero_loss_tpl')
             .replace('{safe}', formatYen(fi.zeroLossLimitShinkoku))
-            .replace('{base}', formatYen(result.baseFurusatoLimit))
-            .replace('{loss}', formatYen(result.shinkoku.mortgageLossFromShinkoku))
+            .replace('{opt}', formatYen(opt.donation))
+            .replace('{loss}', formatYen(opt.mortgageLoss))
             .replace('{optNet}', optNetStr);
         }
       } else if (opt.donation <= 0) {
-        // 买即倒亏：主数字直接提示 ¥0
-        if (elFurusatoVal) elFurusatoVal.textContent = '¥0';
         if (elFurusatoBadge) {
           elFurusatoBadge.className = 'kpi-badge badge-red';
           elFurusatoBadge.textContent = t('kpi_furusato_badge_no_buy');
@@ -292,19 +303,16 @@
           elFurusatoSub.innerHTML = t('kpi_furusato_sub_no_buy_tpl').replace('{base}', formatYen(result.baseFurusatoLimit));
         }
       } else {
-        // 零挤压上限为 ¥0：主数字直接诚实显示 ¥0，把买满的返礼品折算作为参考备注
-        const netStr = (opt.netProfit >= 0 ? '+' : '-') + formatYen(Math.abs(opt.netProfit));
-        if (elFurusatoVal) elFurusatoVal.textContent = '¥0';
         if (elFurusatoBadge) {
           elFurusatoBadge.className = 'kpi-badge badge-amber';
-          elFurusatoBadge.textContent = t('kpi_furusato_badge_loss');
+          elFurusatoBadge.textContent = t('kpi_furusato_badge_loss').replace('{burden}', formatYen(opt.realSelfBurden));
         }
         if (elFurusatoSub) {
           elFurusatoSub.innerHTML = t('kpi_furusato_sub_loss_tpl')
             .replace('{opt}', formatYen(opt.donation))
             .replace('{burden}', formatYen(opt.realSelfBurden))
             .replace('{gift}', formatYen(opt.giftVal))
-            .replace('{net}', netStr);
+            .replace('{net}', optNetStr);
         }
       }
     } else {
