@@ -241,33 +241,29 @@
         return base;
 
       case 'mufg': {
-        // 场景 2: 三菱UFJ银行实务预测 (贴合短プラ调升与真实见直し周期)
+        // 场景 2: 三菱UFJ银行实务预测 (同步 2026年12月1日调息 + 12月18日日银加息至1.50% 最新决议)
         const cal = getCalendarDate(month);
         const calYear = cal.year;
         const calMonth = cal.month;
 
         if (state.mufgMode === 'monthly') {
-          // 都度型 / 随动型: 令和8年11月借入、初回1月4日扣款(第1期)适用合同原样 1.195%
-          if (month === 1) return base;
-          // 若基准利率变动(+0.25%)，次月起换轨反映新利率 1.445%，之后平稳过渡
-          if (calYear <= 2028) return +(base + 0.25).toFixed(3); // 2027~2028年末维持 1.445%
-          if (calYear <= 2031) return +(base + 0.50).toFixed(3); // 2029年~2031年末维持 1.695%
-          const year = Math.ceil(month / 12);
-          if (year <= 5) return +(base + 0.50).toFixed(3);
+          // 都度型 / 毎月型 (您的合同形式: 変動回数【都度】)
+          // 第1期(2026年12月度/令和9年1月4日首期扣款) & 第2期(2027年1月度): 维持初始 1.195%
+          if (month <= 2) return base;
+          // 2027年2月~4月扣款(第3~5期): 反映12月1日基准金利上调(3.375%➔3.625%, +0.25% ➔ 1.445%)
+          if (month <= 5) return +(base + 0.25).toFixed(3);
+          // 2027年5月扣款起(第6期~第60期): 反映12月18日日银加息至1.50%后的传导(再+0.25% ➔ 1.695%)
+          if (month <= 60) return +(base + 0.50).toFixed(3);
+          // 第6年满期(2031年12月)起平稳至 1.945%，第11年满期(2036年12月)起达长期中枢 2.195%
           const p = Math.floor((month - 61) / 60) + 1;
-          return +(base + 0.50 + Math.min(0.40, p * 0.20)).toFixed(3); // 长期中枢在 1.895% ~ 2.095%
+          return +(base + 0.50 + Math.min(0.50, p * 0.25)).toFixed(3);
         } else {
           // 年2回型 (4月/10月检视，7月/1月扣款)
-          // 令和8年(2026年)11月20日借入，10月调息已包含在1.195%初始利率中
-          // 2027年4月检视，在2027年7月还款时首次反映12月调息 (+0.25% ➔ 1.445%)
-          if (calYear < 2027) return base;
-          if (calYear === 2027 && calMonth < 7) return base; // 2027年1月~6月维持初始利率 1.195%
-          if (calYear <= 2028) return +(base + 0.25).toFixed(3); // 2027年7月~2028年末平稳维持 1.445%
-          if (calYear <= 2031) return +(base + 0.50).toFixed(3); // 2029年1月~2031年末微调至 1.695%
-          const year = Math.ceil(month / 12);
-          if (year <= 5) return +(base + 0.50).toFixed(3);
+          // 2027年1月~6月维持初始 1.195%；2027年4月检视一次性消化两轮加息(+0.50%)，7月扣款反映 1.695%
+          if (calYear < 2027 || (calYear === 2027 && calMonth < 7)) return base;
+          if (month <= 60) return +(base + 0.50).toFixed(3);
           const p = Math.floor((month - 61) / 60) + 1;
-          return +(base + 0.50 + Math.min(0.40, p * 0.20)).toFixed(3); // 长期中枢在 1.895% ~ 2.095%
+          return +(base + 0.50 + Math.min(0.50, p * 0.25)).toFixed(3);
         }
       }
 
